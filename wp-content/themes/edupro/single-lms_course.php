@@ -104,6 +104,15 @@ while ( have_posts() ) :
     $assessment_method     = trim( (string) get_post_meta( $course_id, '_edupro_assessment_method', true ) ) ?: __( 'Online MCQ & Practical', 'edupro' );
     $tutor_support         = trim( (string) get_post_meta( $course_id, '_edupro_tutor_support', true ) ) ?: __( '24/7 Dedicated Tutor Support', 'edupro' );
 
+    // Classroom Dates, London Venue & Part Two Clinical Placement meta (v1.6.0).
+    $course_location       = trim( (string) get_post_meta( $course_id, '_edupro_course_location', true ) );
+    $course_dates_raw      = trim( (string) get_post_meta( $course_id, '_edupro_course_dates', true ) );
+    $course_dates          = $course_dates_raw ? array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $course_dates_raw ) ) ) ) : array();
+    $course_venue          = trim( (string) get_post_meta( $course_id, '_edupro_course_venue', true ) );
+    $course_tfl_url        = trim( (string) get_post_meta( $course_id, '_edupro_course_tfl_url', true ) );
+    $course_part_two       = trim( (string) get_post_meta( $course_id, '_edupro_course_part_two', true ) );
+    $guarantee_text        = trim( (string) get_post_meta( $course_id, '_edupro_guarantee_text', true ) ) ?: __( '30-Day 100% Money-Back Guarantee', 'edupro' );
+
     $gallery_raw = trim( (string) get_post_meta( $course_id, '_edupro_course_gallery', true ) );
     $gallery_ids = $gallery_raw ? array_filter( array_map( 'absint', explode( ',', $gallery_raw ) ) ) : array();
 
@@ -330,6 +339,9 @@ while ( have_posts() ) :
                     <div class="edupro-course-hero__badges">
                         <span class="edupro-badge badge-bestseller"><?php esc_html_e( 'Bestseller', 'edupro' ); ?></span>
                         <span class="edupro-badge badge-level"><?php echo esc_html( $level_label ); ?></span>
+                        <?php if ( '' !== $course_location ) : ?>
+                            <span class="edupro-badge badge-location">📍 <?php echo esc_html( $course_location ); ?></span>
+                        <?php endif; ?>
                         <?php if ( $has_certificate ) : ?>
                             <span class="edupro-badge badge-cert"><?php esc_html_e( 'Certificate Included', 'edupro' ); ?></span>
                         <?php endif; ?>
@@ -555,6 +567,54 @@ while ( have_posts() ) :
                                 </div>
                             <?php endif; ?>
 
+                            <!-- Available Training Dates Selector (v1.6.0) -->
+                            <?php if ( ! empty( $course_dates ) ) : ?>
+                                <div class="edupro-course-box edupro-course-dates-box" id="available-dates">
+                                    <div class="edupro-course-dates__head">
+                                        <div>
+                                            <span class="edupro-section-eyebrow"><?php esc_html_e( 'Upcoming Schedule • Spaces Fill Quickly', 'edupro' ); ?></span>
+                                            <h2 class="edupro-course-box__title" style="margin-bottom:4px;">
+                                                <?php
+                                                echo '' !== $course_location
+                                                    ? sprintf( esc_html__( 'Available Training Dates (%s)', 'edupro' ), esc_html( $course_location ) )
+                                                    : esc_html__( 'Available Training Dates', 'edupro' );
+                                                ?>
+                                            </h2>
+                                        </div>
+                                        <span class="edupro-dates-selected-pill" id="edupro-selected-date-pill">
+                                            <?php
+                                            printf(
+                                                /* translators: %s: first available date */
+                                                esc_html__( 'Selected: %s', 'edupro' ),
+                                                esc_html( $course_dates[0] )
+                                            );
+                                            ?>
+                                        </span>
+                                    </div>
+                                    <div class="edupro-dates-grid" role="listbox" aria-label="<?php esc_attr_e( 'Select a preferred training date', 'edupro' ); ?>">
+                                        <?php foreach ( $course_dates as $d_idx => $date_str ) : ?>
+                                            <button
+                                                type="button"
+                                                class="edupro-date-chip<?php echo 0 === $d_idx ? ' is-selected' : ''; ?>"
+                                                data-edupro-date-chip="<?php echo esc_attr( $date_str ); ?>"
+                                                aria-pressed="<?php echo 0 === $d_idx ? 'true' : 'false'; ?>"
+                                            >
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                                </svg>
+                                                <span><?php echo esc_html( $date_str ); ?></span>
+                                            </button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <p class="edupro-dates-note">
+                                        <?php esc_html_e( 'Select your preferred date above and click Add to Cart or Buy Now to reserve your seat. Need to make an extra payment or change dates? Call our admissions team anytime.', 'edupro' ); ?>
+                                    </p>
+                                </div>
+                            <?php endif; ?>
+
                             <!-- What You'll Learn Grid -->
                             <?php if ( ! empty( $learn_items ) ) : ?>
                                 <div class="edupro-course-box edupro-learn-box">
@@ -612,6 +672,36 @@ while ( have_posts() ) :
                                     <?php esc_html_e( 'Show More ↓', 'edupro' ); ?>
                                 </button>
                             </div>
+
+                            <!-- Part Two: Clinical Placement & Training Venue Cards (v1.6.0) -->
+                            <?php if ( '' !== $course_part_two || '' !== $course_venue ) : ?>
+                                <div class="edupro-course-logistics-grid">
+                                    <?php if ( '' !== $course_part_two ) : ?>
+                                        <div class="edupro-course-box edupro-course-part2-box">
+                                            <span class="edupro-section-eyebrow"><?php esc_html_e( 'Supervised Clinical Placement', 'edupro' ); ?></span>
+                                            <h3 class="edupro-course-box__title"><?php esc_html_e( 'Part Two: Live Bloods Practice & Certificate of Competence', 'edupro' ); ?></h3>
+                                            <div class="edupro-prose">
+                                                <?php echo wp_kses_post( wpautop( $course_part_two ) ); ?>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <?php if ( '' !== $course_venue ) : ?>
+                                        <div class="edupro-course-box edupro-course-venue-box">
+                                            <span class="edupro-section-eyebrow"><?php esc_html_e( 'Training Centre & Transport', 'edupro' ); ?></span>
+                                            <h3 class="edupro-course-box__title"><?php esc_html_e( 'Venue Details', 'edupro' ); ?></h3>
+                                            <div class="edupro-prose">
+                                                <?php echo wp_kses_post( wpautop( $course_venue ) ); ?>
+                                            </div>
+                                            <?php if ( '' !== $course_tfl_url ) : ?>
+                                                <a href="<?php echo esc_url( $course_tfl_url ); ?>" target="_blank" rel="noopener noreferrer" class="edupro-btn edupro-btn--outline edupro-btn--sm" style="margin-top:12px;">
+                                                    🚇 <?php esc_html_e( 'Plan Your Journey (TfL)', 'edupro' ); ?> ↗
+                                                </a>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
 
                             <!-- Course Photo Gallery Strip (Dashboard-Controlled) -->
                             <?php if ( $show_gallery && ! empty( $gallery_ids ) ) : ?>
@@ -1059,6 +1149,20 @@ while ( have_posts() ) :
                                     </p>
                                 <?php endif; ?>
 
+                                <!-- Preferred Training Date Selector (when classroom dates exist) -->
+                                <?php if ( ! empty( $course_dates ) ) : ?>
+                                    <div class="edupro-sidebar-date-picker">
+                                        <label for="edupro-sidebar-date-select" class="edupro-sidebar-date-picker__label">
+                                            📅 <?php esc_html_e( 'Preferred Training Date', 'edupro' ); ?>
+                                        </label>
+                                        <select id="edupro-sidebar-date-select" class="edupro-sidebar-date-select">
+                                            <?php foreach ( $course_dates as $d_opt ) : ?>
+                                                <option value="<?php echo esc_attr( $d_opt ); ?>"><?php echo esc_html( $d_opt ); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                <?php endif; ?>
+
                                 <!-- Primary CTA Button -->
                                 <?php if ( $is_enrolled ) : ?>
                                     <div class="edupro-enrolled-progress">
@@ -1114,7 +1218,7 @@ while ( have_posts() ) :
                                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                                         <polyline points="9 12 11 14 15 10"></polyline>
                                     </svg>
-                                    <span><?php esc_html_e( '30-Day 100% Money-Back Guarantee', 'edupro' ); ?></span>
+                                    <span><?php echo esc_html( $guarantee_text ); ?></span>
                                 </div>
 
                                 <!-- Course Includes List -->
@@ -1311,7 +1415,7 @@ while ( have_posts() ) :
                         <span class="edupro-section-eyebrow"><?php esc_html_e( 'Verified Student Feedback', 'edupro' ); ?></span>
                         <h2 class="edupro-section-title"><?php esc_html_e( 'What Our Learners Say on Google', 'edupro' ); ?></h2>
                     </div>
-                    <?php echo edupro_render_google_reviews( 6 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php echo edupro_render_google_reviews( 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </div>
             </section>
         <?php endif; ?>

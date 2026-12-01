@@ -848,29 +848,78 @@ function edupro_render_pricing_metabox( $post ) {
     $is_free          = get_post_meta( $post->ID, '_edupro_is_free', true );
     $enrollment_limit = get_post_meta( $post->ID, '_edupro_enrollment_limit', true );
 
-    // Regional price overrides (UK GBP & India INR)
+    // Regional price overrides (only non-base currencies shown in UI)
     $regular_price_gbp = get_post_meta( $post->ID, '_edupro_regular_price_gbp', true );
     $sale_price_gbp    = get_post_meta( $post->ID, '_edupro_sale_price_gbp', true );
     $regular_price_inr = get_post_meta( $post->ID, '_edupro_regular_price_inr', true );
     $sale_price_inr    = get_post_meta( $post->ID, '_edupro_sale_price_inr', true );
+    $regular_price_usd = get_post_meta( $post->ID, '_edupro_regular_price_usd', true );
+    $sale_price_usd    = get_post_meta( $post->ID, '_edupro_sale_price_usd', true );
 
-    // Base currency from currency.php / options (fallback INR ₹)
+    // Base currency from currency.php / options (fallback GBP £)
     $base_currency = function_exists( 'edupro_get_default_currency' )
         ? strtoupper( (string) edupro_get_default_currency() )
-        : strtoupper( (string) get_option( 'edupro_default_currency', 'INR' ) );
+        : strtoupper( (string) get_option( 'edupro_default_currency', 'GBP' ) );
     if ( ! in_array( $base_currency, array( 'INR', 'GBP', 'USD' ), true ) ) {
-        $base_currency = 'INR';
+        $base_currency = 'GBP';
     }
     if ( function_exists( 'edupro_get_default_currency' ) && function_exists( 'edupro_get_currency_symbol' ) ) {
         $base_symbol = edupro_get_currency_symbol( $base_currency );
     } else {
         $symbol_map  = array( 'GBP' => '£', 'USD' => '$', 'INR' => '₹' );
-        $base_symbol = isset( $symbol_map[ $base_currency ] ) ? $symbol_map[ $base_currency ] : '₹';
+        $base_symbol = isset( $symbol_map[ $base_currency ] ) ? $symbol_map[ $base_currency ] : '£';
     }
 
-    $has_gbp_override = ( '' !== (string) $regular_price_gbp || '' !== (string) $sale_price_gbp );
-    $has_inr_override = ( '' !== (string) $regular_price_inr || '' !== (string) $sale_price_inr );
-    $has_any_override = ( $has_gbp_override || $has_inr_override );
+    // Build only the OTHER regional currencies (never duplicate the Base Currency)
+    $all_regional_defs = array(
+        'GBP' => array(
+            'title'      => __( 'United Kingdom — GBP (£)', 'edupro' ),
+            'badge'      => '£ GBP',
+            'symbol'     => '£',
+            'reg_label'  => __( 'Regular (£)', 'edupro' ),
+            'sale_label' => __( 'Sale (£)', 'edupro' ),
+            'reg_key'    => '_edupro_regular_price_gbp',
+            'sale_key'   => '_edupro_sale_price_gbp',
+            'reg_val'    => $regular_price_gbp,
+            'sale_val'   => $sale_price_gbp,
+        ),
+        'INR' => array(
+            'title'      => __( 'India — INR (₹)', 'edupro' ),
+            'badge'      => '₹ INR',
+            'symbol'     => '₹',
+            'reg_label'  => __( 'Regular (₹)', 'edupro' ),
+            'sale_label' => __( 'Sale (₹)', 'edupro' ),
+            'reg_key'    => '_edupro_regular_price_inr',
+            'sale_key'   => '_edupro_sale_price_inr',
+            'reg_val'    => $regular_price_inr,
+            'sale_val'   => $sale_price_inr,
+        ),
+        'USD' => array(
+            'title'      => __( 'International — USD ($)', 'edupro' ),
+            'badge'      => '$ USD',
+            'symbol'     => '$',
+            'reg_label'  => __( 'Regular ($)', 'edupro' ),
+            'sale_label' => __( 'Sale ($)', 'edupro' ),
+            'reg_key'    => '_edupro_regular_price_usd',
+            'sale_key'   => '_edupro_sale_price_usd',
+            'reg_val'    => $regular_price_usd,
+            'sale_val'   => $sale_price_usd,
+        ),
+    );
+    $regional_cards   = array();
+    $active_overrides = array();
+    $regional_titles  = array();
+    foreach ( $all_regional_defs as $r_code => $r_def ) {
+        if ( $r_code === $base_currency ) {
+            continue;
+        }
+        $regional_cards[ $r_code ] = $r_def;
+        $regional_titles[]         = $r_def['badge'];
+        if ( '' !== (string) $r_def['reg_val'] || '' !== (string) $r_def['sale_val'] ) {
+            $active_overrides[] = $r_def['badge'];
+        }
+    }
+    $has_any_override = ! empty( $active_overrides );
 
     $discount_pct = 0;
     if ( ! $is_free && (float) $regular_price > 0 && '' !== $sale_price && (float) $sale_price < (float) $regular_price ) {
@@ -968,26 +1017,28 @@ function edupro_render_pricing_metabox( $post ) {
                 </div>
             </div>
 
-            <!-- Collapsible Regional Price Overrides Sub-Panel (UK GBP £ & India INR ₹) -->
+            <!-- Collapsible Regional Price Overrides Sub-Panel (Other Currencies Only) -->
             <div class="edupro-regional-panel <?php echo $has_any_override ? '' : 'is-collapsed'; ?>" id="edupro-regional-panel">
                 <button type="button" class="edupro-regional-header" id="edupro-regional-toggle"
                         aria-expanded="<?php echo $has_any_override ? 'true' : 'false'; ?>">
                     <span class="edupro-regional-header-left">
                         <span class="dashicons dashicons-admin-site-alt3"></span>
-                        <span><?php esc_html_e( 'Regional Price Overrides (Optional — UK £ & India ₹)', 'edupro' ); ?></span>
+                        <span>
+                            <?php
+                            printf(
+                                /* translators: %s: list of non-base currencies */
+                                esc_html__( 'Other Currency Overrides (Optional — %s)', 'edupro' ),
+                                esc_html( implode( ' & ', $regional_titles ) )
+                            );
+                            ?>
+                        </span>
                     </span>
                     <span class="edupro-regional-header-right">
                         <span id="edupro-regional-status-badge" class="edupro-badge <?php echo $has_any_override ? '' : 'edupro-badge--green'; ?>">
                             <?php
-                            if ( $has_gbp_override && $has_inr_override ) {
-                                esc_html_e( '£ GBP & ₹ INR Custom', 'edupro' );
-                            } elseif ( $has_gbp_override ) {
-                                esc_html_e( '£ GBP Custom', 'edupro' );
-                            } elseif ( $has_inr_override ) {
-                                esc_html_e( '₹ INR Custom', 'edupro' );
-                            } else {
-                                esc_html_e( 'Auto-Convert', 'edupro' );
-                            }
+                            echo ! empty( $active_overrides )
+                                ? esc_html( implode( ' & ', $active_overrides ) . ' Custom' )
+                                : esc_html__( 'Auto-Convert', 'edupro' );
                             ?>
                         </span>
                         <span class="dashicons dashicons-arrow-down-alt2 edupro-regional-chevron"></span>
@@ -996,78 +1047,45 @@ function edupro_render_pricing_metabox( $post ) {
 
                 <div class="edupro-regional-body">
                     <div class="edupro-regional-grid">
-                        <!-- UK GBP Card -->
-                        <div class="edupro-regional-card">
-                            <div class="edupro-regional-card-title">
-                                <span><?php esc_html_e( 'United Kingdom — GBP (£)', 'edupro' ); ?></span>
-                                <span class="edupro-badge">£ GBP</span>
-                            </div>
-                            <div class="edupro-mb-row" style="margin-bottom:0;">
-                                <div class="edupro-mb-col" style="flex:1 1 110px;">
-                                    <label class="edupro-mb-label" for="_edupro_regular_price_gbp">
-                                        <span><?php esc_html_e( 'UK Regular Price (£)', 'edupro' ); ?></span>
-                                    </label>
-                                    <div class="edupro-input-group">
-                                        <span class="edupro-input-prefix">£</span>
-                                        <input type="number" id="_edupro_regular_price_gbp" name="_edupro_regular_price_gbp"
-                                               class="edupro-regional-input"
-                                               value="<?php echo esc_attr( $regular_price_gbp ); ?>"
-                                               min="0" step="0.01" placeholder="Auto">
-                                    </div>
+                        <?php foreach ( $regional_cards as $r_code => $r_card ) : ?>
+                            <div class="edupro-regional-card" data-regional-badge="<?php echo esc_attr( $r_card['badge'] ); ?>">
+                                <div class="edupro-regional-card-title">
+                                    <span><?php echo esc_html( $r_card['title'] ); ?></span>
+                                    <span class="edupro-badge"><?php echo esc_html( $r_card['badge'] ); ?></span>
                                 </div>
-                                <div class="edupro-mb-col" style="flex:1 1 110px;">
-                                    <label class="edupro-mb-label" for="_edupro_sale_price_gbp">
-                                        <span><?php esc_html_e( 'UK Sale Price (£)', 'edupro' ); ?></span>
-                                    </label>
-                                    <div class="edupro-input-group">
-                                        <span class="edupro-input-prefix">£</span>
-                                        <input type="number" id="_edupro_sale_price_gbp" name="_edupro_sale_price_gbp"
-                                               class="edupro-regional-input"
-                                               value="<?php echo esc_attr( $sale_price_gbp ); ?>"
-                                               min="0" step="0.01" placeholder="Auto">
+                                <div class="edupro-mb-row" style="margin-bottom:0;">
+                                    <div class="edupro-mb-col" style="flex:1 1 110px;">
+                                        <label class="edupro-mb-label" for="<?php echo esc_attr( $r_card['reg_key'] ); ?>">
+                                            <span><?php echo esc_html( $r_card['reg_label'] ); ?></span>
+                                        </label>
+                                        <div class="edupro-input-group">
+                                            <span class="edupro-input-prefix"><?php echo esc_html( $r_card['symbol'] ); ?></span>
+                                            <input type="number" id="<?php echo esc_attr( $r_card['reg_key'] ); ?>" name="<?php echo esc_attr( $r_card['reg_key'] ); ?>"
+                                                   class="edupro-regional-input"
+                                                   value="<?php echo esc_attr( $r_card['reg_val'] ); ?>"
+                                                   min="0" step="0.01" placeholder="Auto">
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- India INR Card -->
-                        <div class="edupro-regional-card">
-                            <div class="edupro-regional-card-title">
-                                <span><?php esc_html_e( 'India — INR (₹)', 'edupro' ); ?></span>
-                                <span class="edupro-badge">₹ INR</span>
-                            </div>
-                            <div class="edupro-mb-row" style="margin-bottom:0;">
-                                <div class="edupro-mb-col" style="flex:1 1 110px;">
-                                    <label class="edupro-mb-label" for="_edupro_regular_price_inr">
-                                        <span><?php esc_html_e( 'India Regular Price (₹)', 'edupro' ); ?></span>
-                                    </label>
-                                    <div class="edupro-input-group">
-                                        <span class="edupro-input-prefix">₹</span>
-                                        <input type="number" id="_edupro_regular_price_inr" name="_edupro_regular_price_inr"
-                                               class="edupro-regional-input"
-                                               value="<?php echo esc_attr( $regular_price_inr ); ?>"
-                                               min="0" step="0.01" placeholder="Auto">
-                                    </div>
-                                </div>
-                                <div class="edupro-mb-col" style="flex:1 1 110px;">
-                                    <label class="edupro-mb-label" for="_edupro_sale_price_inr">
-                                        <span><?php esc_html_e( 'India Sale Price (₹)', 'edupro' ); ?></span>
-                                    </label>
-                                    <div class="edupro-input-group">
-                                        <span class="edupro-input-prefix">₹</span>
-                                        <input type="number" id="_edupro_sale_price_inr" name="_edupro_sale_price_inr"
-                                               class="edupro-regional-input"
-                                               value="<?php echo esc_attr( $sale_price_inr ); ?>"
-                                               min="0" step="0.01" placeholder="Auto">
+                                    <div class="edupro-mb-col" style="flex:1 1 110px;">
+                                        <label class="edupro-mb-label" for="<?php echo esc_attr( $r_card['sale_key'] ); ?>">
+                                            <span><?php echo esc_html( $r_card['sale_label'] ); ?></span>
+                                        </label>
+                                        <div class="edupro-input-group">
+                                            <span class="edupro-input-prefix"><?php echo esc_html( $r_card['symbol'] ); ?></span>
+                                            <input type="number" id="<?php echo esc_attr( $r_card['sale_key'] ); ?>" name="<?php echo esc_attr( $r_card['sale_key'] ); ?>"
+                                                   class="edupro-regional-input"
+                                                   value="<?php echo esc_attr( $r_card['sale_val'] ); ?>"
+                                                   min="0" step="0.01" placeholder="Auto">
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        <?php endforeach; ?>
                     </div>
 
                     <div class="edupro-regional-note">
                         <span class="dashicons dashicons-info-outline"></span>
-                        <span><?php esc_html_e( 'Leave blank to auto-convert using the exchange rate configured in Settings → Payment Gateways.', 'edupro' ); ?></span>
+                        <span><?php esc_html_e( 'Leave blank to auto-convert from your Base Currency price using the exchange rates in Settings → Payment Gateways.', 'edupro' ); ?></span>
                     </div>
                 </div>
             </div>
@@ -1102,6 +1120,8 @@ function edupro_render_pricing_metabox( $post ) {
         var gbpSale       = document.getElementById('_edupro_sale_price_gbp');
         var inrReg        = document.getElementById('_edupro_regular_price_inr');
         var inrSale       = document.getElementById('_edupro_sale_price_inr');
+        var usdReg        = document.getElementById('_edupro_regular_price_usd');
+        var usdSale       = document.getElementById('_edupro_sale_price_usd');
 
         function updatePricingUI(){
             var isFree = freeToggle && freeToggle.checked;
@@ -1126,16 +1146,19 @@ function edupro_render_pricing_metabox( $post ) {
         }
 
         function updateRegionalStatus(){
-            if(!regStatus) return;
-            var hasGbp = (gbpReg && gbpReg.value.trim() !== '') || (gbpSale && gbpSale.value.trim() !== '');
-            var hasInr = (inrReg && inrReg.value.trim() !== '') || (inrSale && inrSale.value.trim() !== '');
+            if(!regStatus || !regPanel) return;
+            var parts = [];
+            regPanel.querySelectorAll('.edupro-regional-card').forEach(function(card){
+                var badge = card.getAttribute('data-regional-badge') || '';
+                var hasVal = false;
+                card.querySelectorAll('.edupro-regional-input').forEach(function(inp){
+                    if(inp.value.trim() !== '') hasVal = true;
+                });
+                if(hasVal && badge) parts.push(badge);
+            });
             regStatus.classList.remove('edupro-badge--green');
-            if(hasGbp && hasInr){
-                regStatus.textContent = '£ GBP & ₹ INR Custom';
-            } else if(hasGbp){
-                regStatus.textContent = '£ GBP Custom';
-            } else if(hasInr){
-                regStatus.textContent = '₹ INR Custom';
+            if(parts.length){
+                regStatus.textContent = parts.join(' & ') + ' Custom';
             } else {
                 regStatus.textContent = 'Auto-Convert';
                 regStatus.classList.add('edupro-badge--green');
@@ -1149,9 +1172,11 @@ function edupro_render_pricing_metabox( $post ) {
             });
         }
 
-        [gbpReg, gbpSale, inrReg, inrSale].forEach(function(inp){
-            if(inp) inp.addEventListener('input', updateRegionalStatus);
-        });
+        if(regPanel){
+            regPanel.querySelectorAll('.edupro-regional-input').forEach(function(inp){
+                inp.addEventListener('input', updateRegionalStatus);
+            });
+        }
 
         if(freeToggle) freeToggle.addEventListener('change', updatePricingUI);
         if(regInput)   regInput.addEventListener('input', updatePricingUI);
@@ -2150,6 +2175,12 @@ function edupro_render_course_page_extras_metabox( $post ) {
     $study_method        = get_post_meta( $post->ID, '_edupro_study_method', true );
     $assessment_method   = get_post_meta( $post->ID, '_edupro_assessment_method', true );
     $tutor_support       = get_post_meta( $post->ID, '_edupro_tutor_support', true );
+    $course_location     = get_post_meta( $post->ID, '_edupro_course_location', true );
+    $course_dates        = get_post_meta( $post->ID, '_edupro_course_dates', true );
+    $course_venue        = get_post_meta( $post->ID, '_edupro_course_venue', true );
+    $course_tfl_url      = get_post_meta( $post->ID, '_edupro_course_tfl_url', true );
+    $course_part_two     = get_post_meta( $post->ID, '_edupro_course_part_two', true );
+    $guarantee_text      = get_post_meta( $post->ID, '_edupro_guarantee_text', true );
     $gallery_csv         = get_post_meta( $post->ID, '_edupro_course_gallery', true );
     $testimonial_video   = get_post_meta( $post->ID, '_edupro_testimonial_video', true );
     $testimonial_caption = get_post_meta( $post->ID, '_edupro_testimonial_caption', true );
@@ -2225,6 +2256,74 @@ function edupro_render_course_page_extras_metabox( $post ) {
                        value="<?php echo esc_attr( $tutor_support ); ?>"
                        placeholder="<?php esc_attr_e( 'e.g. 24/7 Dedicated Tutor Support', 'edupro' ); ?>">
                 <p class="edupro-hint"><?php esc_html_e( 'Support availability shown in the Course Key Facts grid.', 'edupro' ); ?></p>
+            </div>
+        </div>
+
+        <hr class="edupro-divider">
+
+        <!-- 1b. Available Training Dates, Venue & Clinical Placement (v1.6.0) -->
+        <div class="edupro-section-heading">
+            <span><?php esc_html_e( 'Classroom Dates, Venue & Clinical Placement (Optional)', 'edupro' ); ?></span>
+        </div>
+
+        <div class="edupro-facts-2col">
+            <div>
+                <label class="edupro-mb-label" for="_edupro_course_location">
+                    <span><?php esc_html_e( 'Training Location Badge', 'edupro' ); ?></span>
+                </label>
+                <input type="text" id="_edupro_course_location" name="_edupro_course_location"
+                       value="<?php echo esc_attr( $course_location ); ?>"
+                       placeholder="<?php esc_attr_e( 'e.g. London (West Ealing / Hanwell W7)', 'edupro' ); ?>">
+                <p class="edupro-hint"><?php esc_html_e( 'Displayed as a location pill in the Course Hero & Date Picker.', 'edupro' ); ?></p>
+            </div>
+
+            <div>
+                <label class="edupro-mb-label" for="_edupro_course_tfl_url">
+                    <span><?php esc_html_e( 'Journey Planner / Directions URL', 'edupro' ); ?></span>
+                </label>
+                <input type="url" id="_edupro_course_tfl_url" name="_edupro_course_tfl_url"
+                       value="<?php echo esc_attr( $course_tfl_url ); ?>"
+                       placeholder="https://tfl.gov.uk/plan-a-journey/">
+                <p class="edupro-hint"><?php esc_html_e( 'Optional transport link (e.g. TfL Plan a Journey) shown inside the Venue card.', 'edupro' ); ?></p>
+            </div>
+        </div>
+
+        <div class="edupro-facts-2col" style="margin-top:12px;">
+            <div>
+                <label class="edupro-mb-label" for="_edupro_course_dates">
+                    <span><?php esc_html_e( 'Available Training Dates (One Per Line)', 'edupro' ); ?></span>
+                </label>
+                <textarea id="_edupro_course_dates" name="_edupro_course_dates" rows="6"
+                          placeholder="<?php esc_attr_e( "Tue 17th Nov 2026\nSat 21st Nov 2026\nWed 25th Nov 2026", 'edupro' ); ?>"><?php echo esc_textarea( $course_dates ); ?></textarea>
+                <p class="edupro-hint"><?php esc_html_e( 'Enter one upcoming training date per line. Displays an interactive date selector on the course page.', 'edupro' ); ?></p>
+            </div>
+
+            <div>
+                <label class="edupro-mb-label" for="_edupro_course_venue">
+                    <span><?php esc_html_e( 'Training Venue & Transport Details', 'edupro' ); ?></span>
+                </label>
+                <textarea id="_edupro_course_venue" name="_edupro_course_venue" rows="6"
+                          placeholder="<?php esc_attr_e( "Maxis Healthcare\n59A Greenford Avenue, London W7 1LL\n(Stations: Elizabeth Line Hanwell Station 3-5 mins walk)", 'edupro' ); ?>"><?php echo esc_textarea( $course_venue ); ?></textarea>
+                <p class="edupro-hint"><?php esc_html_e( 'Full venue address and nearby tube/rail stations.', 'edupro' ); ?></p>
+            </div>
+        </div>
+
+        <div class="edupro-mb-row" style="margin-top:12px;">
+            <div class="edupro-mb-col" style="flex:2 1 320px;">
+                <label class="edupro-mb-label" for="_edupro_course_part_two">
+                    <span><?php esc_html_e( 'Part Two / Clinical Placement Information', 'edupro' ); ?></span>
+                </label>
+                <textarea id="_edupro_course_part_two" name="_edupro_course_part_two" rows="4"
+                          placeholder="<?php esc_attr_e( 'Describe Part Two supervised live bloods clinical placement booking instructions and Certificate of Competence…', 'edupro' ); ?>"><?php echo esc_textarea( $course_part_two ); ?></textarea>
+            </div>
+            <div class="edupro-mb-col" style="flex:1 1 220px;">
+                <label class="edupro-mb-label" for="_edupro_guarantee_text">
+                    <span><?php esc_html_e( 'Custom Guarantee Label (Optional)', 'edupro' ); ?></span>
+                </label>
+                <input type="text" id="_edupro_guarantee_text" name="_edupro_guarantee_text"
+                       value="<?php echo esc_attr( $guarantee_text ); ?>"
+                       placeholder="<?php esc_attr_e( '100% Iron-Clad Satisfaction Guarantee', 'edupro' ); ?>">
+                <p class="edupro-hint"><?php esc_html_e( 'Overrides the default sidebar guarantee badge text.', 'edupro' ); ?></p>
             </div>
         </div>
 
@@ -2872,11 +2971,17 @@ function edupro_save_pricing_metabox( $post_id ) {
         : '';
 
     // Regional price overrides (empty string when blank so auto-conversion applies)
+    $base_currency = function_exists( 'edupro_get_default_currency' )
+        ? strtolower( (string) edupro_get_default_currency() )
+        : strtolower( (string) get_option( 'edupro_default_currency', 'GBP' ) );
+
     $regional_keys = array(
         '_edupro_regular_price_gbp',
         '_edupro_sale_price_gbp',
         '_edupro_regular_price_inr',
         '_edupro_sale_price_inr',
+        '_edupro_regular_price_usd',
+        '_edupro_sale_price_usd',
     );
     foreach ( $regional_keys as $regional_key ) {
         if ( isset( $_POST[ $regional_key ] ) ) {
@@ -2884,6 +2989,11 @@ function edupro_save_pricing_metabox( $post_id ) {
             $val     = '' !== $raw_val ? max( 0.0, edupro_sanitize_price( $raw_val ) ) : '';
             update_post_meta( $post_id, $regional_key, $val );
         }
+    }
+    // Clear redundant override for the active Base Currency so top Base fields are always authoritative
+    if ( in_array( $base_currency, array( 'gbp', 'inr', 'usd' ), true ) ) {
+        update_post_meta( $post_id, '_edupro_regular_price_' . $base_currency, '' );
+        update_post_meta( $post_id, '_edupro_sale_price_' . $base_currency, '' );
     }
 
     $sale_end_date = isset( $_POST['_edupro_sale_end_date'] )
@@ -3050,12 +3160,30 @@ function edupro_save_course_page_extras_metabox( $post_id ) {
         '_edupro_study_method',
         '_edupro_assessment_method',
         '_edupro_tutor_support',
+        '_edupro_course_location',
+        '_edupro_guarantee_text',
         '_edupro_testimonial_caption',
     );
     foreach ( $text_keys as $key ) {
         $val = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
         update_post_meta( $post_id, $key, $val );
     }
+
+    // Classroom Training Dates, Venue & Part Two Clinical Placement (v1.6.0)
+    $textarea_keys = array(
+        '_edupro_course_dates',
+        '_edupro_course_venue',
+        '_edupro_course_part_two',
+    );
+    foreach ( $textarea_keys as $t_key ) {
+        $t_val = isset( $_POST[ $t_key ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $t_key ] ) ) : '';
+        update_post_meta( $post_id, $t_key, $t_val );
+    }
+
+    $tfl_url = isset( $_POST['_edupro_course_tfl_url'] )
+        ? esc_url_raw( wp_unslash( $_POST['_edupro_course_tfl_url'] ) )
+        : '';
+    update_post_meta( $post_id, '_edupro_course_tfl_url', $tfl_url );
 
     // Student Testimonial Video URL
     $testimonial_video = isset( $_POST['_edupro_testimonial_video'] )
@@ -3235,11 +3363,13 @@ function edupro_course_admin_column_content( $column, $post_id ) {
             echo '&mdash;';
         }
 
-        // Regional override badges (UK GBP & India INR)
+        // Regional override badges (UK GBP, India INR & International USD)
         $gbp_reg  = get_post_meta( $post_id, '_edupro_regular_price_gbp', true );
         $gbp_sale = get_post_meta( $post_id, '_edupro_sale_price_gbp', true );
         $inr_reg  = get_post_meta( $post_id, '_edupro_regular_price_inr', true );
         $inr_sale = get_post_meta( $post_id, '_edupro_sale_price_inr', true );
+        $usd_reg  = get_post_meta( $post_id, '_edupro_regular_price_usd', true );
+        $usd_sale = get_post_meta( $post_id, '_edupro_sale_price_usd', true );
 
         $badges = array();
         if ( '' !== (string) $gbp_sale || '' !== (string) $gbp_reg ) {
@@ -3249,6 +3379,10 @@ function edupro_course_admin_column_content( $column, $post_id ) {
         if ( '' !== (string) $inr_sale || '' !== (string) $inr_reg ) {
             $inr_eff  = '' !== (string) $inr_sale ? (float) $inr_sale : (float) $inr_reg;
             $badges[] = '<span style="display:inline-block;margin:3px 4px 0 0;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;">IN ₹' . esc_html( number_format( $inr_eff, 2 ) ) . '</span>';
+        }
+        if ( '' !== (string) $usd_sale || '' !== (string) $usd_reg ) {
+            $usd_eff  = '' !== (string) $usd_sale ? (float) $usd_sale : (float) $usd_reg;
+            $badges[] = '<span style="display:inline-block;margin:3px 4px 0 0;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;">US $' . esc_html( number_format( $usd_eff, 2 ) ) . '</span>';
         }
         if ( ! empty( $badges ) ) {
             echo '<div style="margin-top:2px;">' . implode( '', $badges ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

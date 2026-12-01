@@ -2765,6 +2765,20 @@ function edupro_demo_handle_admin_actions() {
 			),
 			'updated'
 		);
+	} elseif ( 'sync_maxis' === $action && function_exists( 'edupro_sync_maxis_healthcare_content' ) ) {
+		$ms = edupro_sync_maxis_healthcare_content();
+		add_settings_error(
+			'edupro_demo_setup',
+			'maxis_synced',
+			sprintf(
+				/* translators: 1: courses, 2: testimonials, 3: instructors */
+				__( 'Maxis Healthcare content synced! Updated %1$d flagship Phlebotomy courses (with 2026–2027 dates & venue), %2$d verified graduate testimonials, %3$d NHS trainers, London map, contact details, and GBP currency.', 'edupro' ),
+				absint( $ms['courses'] ),
+				absint( $ms['testimonials'] ),
+				absint( $ms['instructors'] )
+			),
+			'updated'
+		);
 	}
 }
 add_action( 'admin_init', 'edupro_demo_handle_admin_actions' );
@@ -2948,6 +2962,14 @@ function edupro_demo_render_admin_page() {
 					<input type="hidden" name="edupro_demo_action" value="run_setup">
 					<button type="submit" class="button edupro-btn-crimson">
 						<?php echo $setup_done ? esc_html__( 'Run / Verify Setup (Idempotent)', 'edupro' ) : esc_html__( 'Install Complete Demo Website', 'edupro' ); ?>
+					</button>
+				</form>
+
+				<form method="post" action="">
+					<?php wp_nonce_field( 'edupro_demo_setup_action', 'edupro_demo_nonce' ); ?>
+					<input type="hidden" name="edupro_demo_action" value="sync_maxis">
+					<button type="submit" class="button button-primary">
+						<?php esc_html_e( 'Sync Maxis Healthcare Content', 'edupro' ); ?>
 					</button>
 				</form>
 

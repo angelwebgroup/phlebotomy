@@ -8412,6 +8412,99 @@ input.is-valid {
     min-height: 40px;
 }
 
+/* Compact Currency Dropdown Select (v1.6.1) */
+.edupro-currency-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.edupro-currency-select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+    opacity: 0.85;
+}
+
+.edupro-currency-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 6px 28px 6px 12px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edupro-currency-select-wrap--dark {
+    color: #ffffff;
+}
+
+.edupro-currency-select-wrap--dark .edupro-currency-select {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    min-height: 30px;
+}
+
+.edupro-currency-select-wrap--dark .edupro-currency-select:hover,
+.edupro-currency-select-wrap--dark .edupro-currency-select:focus {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.edupro-currency-select-wrap--dark .edupro-currency-select option {
+    background: #18181b;
+    color: #ffffff;
+}
+
+.edupro-currency-select-wrap--light {
+    color: var(--color-text-dark);
+}
+
+.edupro-currency-select-wrap--light .edupro-currency-select {
+    background: #ffffff;
+    border: 1.5px solid var(--color-border);
+    color: var(--color-text-dark);
+    min-height: 34px;
+    padding: 6px 30px 6px 12px;
+    font-size: 0.82rem;
+}
+
+.edupro-currency-select-wrap--light .edupro-currency-select:hover,
+.edupro-currency-select-wrap--light .edupro-currency-select:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.1);
+}
+
+.edupro-currency-select-wrap--mobile {
+    width: 100%;
+}
+
+.edupro-currency-select-wrap--mobile .edupro-currency-select {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 10px;
+}
+
+.edupro-currency-select.is-loading {
+    opacity: 0.65;
+    cursor: wait;
+}
+
 /* --------------------------------------------------------------------------
    20.2 Checkout Coupon Box & Order Summary Totals
    -------------------------------------------------------------------------- */
@@ -9513,17 +9606,42 @@ input.is-valid {
 }
 
 /* --------------------------------------------------------------------------
-   21.4 Floating WhatsApp & Call Quick Widget
+   21.4 Floating Action Dock (Right Side: Back-to-Top, Optional Phone & WhatsApp)
    -------------------------------------------------------------------------- */
 .edupro-floating-contact {
     position: fixed;
-    left: 20px;
+    right: 20px;
+    left: auto;
     bottom: 20px;
     z-index: 950;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 10px;
+}
+
+.edupro-floating-contact .edupro-scroll-top--docked {
+    position: static;
+    right: auto;
+    bottom: auto;
+    height: 0;
+    width: 46px;
+    margin-bottom: -10px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px) scale(0.9);
+    transition: opacity 0.25s ease, transform 0.25s ease, height 0.25s ease, margin 0.25s ease, visibility 0.25s ease, background-color 0.2s ease;
+}
+
+.edupro-floating-contact .edupro-scroll-top--docked.is-visible {
+    height: 46px;
+    margin-bottom: 0;
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
 }
 
 .edupro-float-btn {
@@ -9697,7 +9815,8 @@ input.is-valid {
     }
 
     .edupro-floating-contact {
-        left: 14px;
+        right: 14px;
+        left: auto;
         bottom: 14px;
     }
 
@@ -14713,9 +14832,144 @@ body {
 .edupro-giftcard-section,
 .edupro-stats-section,
 .edupro-why-section,
+.edupro-guarantee-section,
 .edupro-reviews-section,
 .edupro-newsletter-section,
 .site-footer {
     content-visibility: auto;
     contain-intrinsic-size: 1px 540px;
+}
+
+/* --------------------------------------------------------------------------
+   26.6 v1.6.0 Satisfaction Guarantee Banner, About Story & Official Badges
+   -------------------------------------------------------------------------- */
+.edupro-guarantee-banner,
+.edupro-about-story-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2rem;
+    padding: 2.25rem 2.5rem;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 241, 244, 0.92) 100%);
+    border: 1px solid rgba(190, 18, 60, 0.2);
+    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.08);
+}
+
+.edupro-guarantee-banner__quote {
+    margin: 0.85rem 0 1rem;
+    font-size: 1.06rem;
+    line-height: 1.68;
+    font-weight: 500;
+    color: var(--color-text-dark);
+    padding-left: 1rem;
+    border-left: 3.5px solid var(--color-primary);
+}
+
+.edupro-guarantee-banner__meta {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-text-medium);
+}
+
+.edupro-guarantee-banner__badges,
+.edupro-about-story__badges {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    flex-shrink: 0;
+}
+
+.edupro-acc-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    text-align: center;
+    min-width: 132px;
+}
+
+.edupro-acc-card img {
+    height: 76px;
+    width: auto;
+    max-width: 145px;
+    object-fit: contain;
+    display: block;
+}
+
+.edupro-acc-card span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+    letter-spacing: 0.02em;
+}
+
+.edupro-about-story__body h2 {
+    margin: 0.35rem 0 0.85rem;
+}
+
+.edupro-about-story__body p {
+    margin: 0 0 0.9rem;
+    line-height: 1.72;
+    color: var(--color-text-medium);
+}
+
+.edupro-about-story__body p:last-child {
+    margin-bottom: 0;
+}
+
+/* Footer Accreditation Pills (UKRLP & Skills for Health) */
+.edupro-footer__accreditations {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+}
+
+.edupro-footer__acc-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.edupro-footer__acc-pill img {
+    height: 44px;
+    width: auto;
+    max-width: 112px;
+    object-fit: contain;
+    display: block;
+}
+
+.edupro-footer__logo-img {
+    max-height: 44px;
+    width: auto;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 5px 10px;
+    border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+    .edupro-guarantee-banner,
+    .edupro-about-story-card {
+        grid-template-columns: 1fr;
+        padding: 1.6rem 1.35rem;
+    }
+
+    .edupro-guarantee-banner__badges,
+    .edupro-about-story__badges {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
 }

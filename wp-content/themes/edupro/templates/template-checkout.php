@@ -433,14 +433,15 @@ $final_fmt          = $all_free ? __( 'Free', 'edupro' ) : $format_money( $grand
 								?>
 							</h2>
 							<?php if ( ! $all_free ) : ?>
-								<div class="edupro-summary-currency-toggle edupro-currency-switcher" role="group" aria-label="<?php esc_attr_e( 'Switch Currency', 'edupro' ); ?>">
-									<?php foreach ( $switch_currencies as $cur_code => $cur_label ) : ?>
-										<a href="<?php echo esc_url( add_query_arg( 'currency', $cur_code, $current_url ) ); ?>"
-										   class="edupro-currency-btn <?php echo $active_currency === $cur_code ? 'is-active' : ''; ?>"
-										   data-currency-switch="<?php echo esc_attr( $cur_code ); ?>">
-											<?php echo esc_html( $cur_label ); ?>
-										</a>
-									<?php endforeach; ?>
+								<div class="edupro-currency-select-wrap edupro-currency-select-wrap--light">
+									<label for="edupro-checkout-currency-select" class="screen-reader-text"><?php esc_html_e( 'Select Currency', 'edupro' ); ?></label>
+									<select id="edupro-checkout-currency-select" class="edupro-currency-select" data-currency-switch="1" aria-label="<?php esc_attr_e( 'Select Currency', 'edupro' ); ?>">
+										<?php foreach ( $switch_currencies as $cur_code => $cur_label ) : ?>
+											<option value="<?php echo esc_attr( $cur_code ); ?>" <?php selected( $active_currency, $cur_code ); ?>>
+												<?php echo esc_html( $cur_label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
 								</div>
 							<?php endif; ?>
 						</div>

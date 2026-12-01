@@ -389,40 +389,17 @@
         const bar = document.querySelector('.announcement-bar, .edupro-announcement-bar, #edupro-announcement');
         if (!bar) return;
 
+        // Notification bar is persistent (no close/dismiss button in v1.6.4); ensure any legacy dismissal state is cleared.
         const key = bar.dataset.storageKey || CONFIG.announcementKey;
         try {
             if (localStorage.getItem(key) === '1') {
-                bar.style.display = 'none';
-                bar.classList.add('is-dismissed');
-                return;
+                localStorage.removeItem(key);
             }
         } catch (err) {
             // localStorage unavailable (private browsing)
         }
-
-        const closeBtn = bar.querySelector('#edupro-announcement-close, .edupro-announcement-bar__close, .announcement-close, .announcement-bar__close, [data-dismiss="announcement"]');
-        if (closeBtn) {
-            closeBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                bar.style.maxHeight = `${bar.scrollHeight}px`;
-                requestAnimationFrame(() => {
-                    bar.classList.add('is-dismissing');
-                    bar.style.maxHeight = '0px';
-                    bar.style.opacity = '0';
-                    bar.style.paddingTop = '0px';
-                    bar.style.paddingBottom = '0px';
-                });
-                setTimeout(() => {
-                    bar.style.display = 'none';
-                    bar.classList.add('is-dismissed');
-                }, 320);
-                try {
-                    localStorage.setItem(key, '1');
-                } catch (err) {
-                    // ignore
-                }
-            });
-        }
+        bar.classList.remove('is-dismissed', 'is-dismissing');
+        bar.style.display = '';
     }
 
     /* =========================================================================
@@ -2660,9 +2637,8 @@
 
     function initCurrencySwitcher() {
         const switchers = document.querySelectorAll('[data-currency-switch]');
-        if (!switchers.length) return;
 
-        function performCurrencySwitch(code, fallbackHref) {
+        function performCurrencySwitch(code, fallbackHref, silent = false) {
             const targetCode = String(code || '').trim().toUpperCase();
             if (!targetCode) return;
 
@@ -2672,34 +2648,67 @@
             })
                 .then((res) => {
                     if (res && res.success && res.data) {
+                        const prevCurr = String(CONFIG.currency || '').toUpperCase();
                         CONFIG.currency = res.data.currency || targetCode;
                         CONFIG.currencySymbol = res.data.symbol || CONFIG.currencySymbol;
-                        Toast.success(res.data.message || `Currency switched to ${CONFIG.currency}.`);
-
-                        // Reload cleanly without stale ?currency= query param fighting cookie
-                        try {
-                            const nextUrl = new URL(window.location.href);
-                            nextUrl.searchParams.delete('currency');
-                            setTimeout(() => {
-                                window.location.href = nextUrl.toString();
-                            }, 280);
-                        } catch (err) {
-                            setTimeout(() => window.location.reload(), 280);
+                        if (!silent) {
+                            Toast.success(res.data.message || `Currency switched to ${CONFIG.currency}.`);
                         }
-                    } else if (fallbackHref) {
+
+                        // Reload cleanly if currency changed so all SSR prices & payment gateways match
+                        if (!silent || prevCurr !== CONFIG.currency) {
+                            try {
+                                const nextUrl = new URL(window.location.href);
+                                nextUrl.searchParams.delete('currency');
+                                setTimeout(() => {
+                                    window.location.href = nextUrl.toString();
+                                }, silent ? 40 : 280);
+                            } catch (err) {
+                                setTimeout(() => window.location.reload(), silent ? 40 : 280);
+                            }
+                        }
+                    } else if (!silent && fallbackHref) {
                         window.location.href = fallbackHref;
-                    } else {
+                    } else if (!silent) {
                         Toast.error((res && res.data && res.data.message) || 'Could not switch currency.');
                     }
                 })
                 .catch(() => {
-                    if (fallbackHref) {
+                    if (!silent && fallbackHref) {
                         window.location.href = fallbackHref;
-                    } else {
+                    } else if (!silent) {
                         Toast.error('Network error switching currency.');
                     }
                 });
         }
+
+        // Zero-latency client-side location/timezone fallback (only on first visit when no cookie & no server GeoIP header)
+        if (window.edupro_vars && String(window.edupro_vars.currency_auto_detect) === '1') {
+            let alreadyChecked = false;
+            try {
+                alreadyChecked = sessionStorage.getItem('edupro_geo_curr_checked') === '1';
+                sessionStorage.setItem('edupro_geo_curr_checked', '1');
+            } catch (_) {}
+
+            if (!alreadyChecked && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+                try {
+                    const tz = String(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+                    let detected = '';
+                    if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') {
+                        detected = 'INR';
+                    } else if (/^Europe\/(London|Belfast|Guernsey|Jersey|Isle_of_Man)$/i.test(tz)) {
+                        detected = 'GBP';
+                    } else if (/^(America|US|Canada|Pacific\/Honolulu)/i.test(tz)) {
+                        detected = 'USD';
+                    }
+                    if (detected) {
+                        performCurrencySwitch(detected, '', true);
+                    }
+                } catch (_) {}
+            }
+        }
+
+        if (!switchers.length) return;
 
         switchers.forEach((el) => {
             if (el.dataset.currencyBound === '1') return;
@@ -2707,7 +2716,16 @@
 
             if (el.tagName === 'SELECT') {
                 el.addEventListener('change', () => {
-                    performCurrencySwitch(el.value, '');
+                    const selectedCode = el.value;
+                    let fallbackHref = '';
+                    try {
+                        const u = new URL(window.location.href);
+                        u.searchParams.set('currency', selectedCode);
+                        fallbackHref = u.toString();
+                    } catch (_) {}
+                    el.classList.add('is-loading');
+                    el.disabled = true;
+                    performCurrencySwitch(selectedCode, fallbackHref);
                 });
             } else {
                 el.addEventListener('click', (e) => {
@@ -4074,6 +4092,55 @@
 
     window.EduPro = EduPro;
 
+    function initCourseDatePicker() {
+        const chips = Array.from(document.querySelectorAll('[data-edupro-date-chip]'));
+        const selectEl = document.getElementById('edupro-sidebar-date-select');
+        const pillEl = document.getElementById('edupro-selected-date-pill');
+        if (!chips.length && !selectEl) return;
+
+        function applyDate(dateVal) {
+            if (!dateVal) return;
+            chips.forEach((chip) => {
+                const isMatch = chip.dataset.eduproDateChip === dateVal;
+                chip.classList.toggle('is-selected', isMatch);
+                chip.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+            });
+            if (selectEl && selectEl.value !== dateVal) {
+                selectEl.value = dateVal;
+            }
+            if (pillEl) {
+                pillEl.textContent = `Selected: ${dateVal}`;
+            }
+            // Append selected date to Buy Now link and WhatsApp advisor link for convenience
+            const buyBtn = document.querySelector('.edupro-course-box__cta-stack a[href*="checkout"]');
+            if (buyBtn) {
+                try {
+                    const u = new URL(buyBtn.href, window.location.origin);
+                    u.searchParams.set('preferred_date', dateVal);
+                    buyBtn.href = u.toString();
+                } catch (_) {}
+            }
+            const waBtn = document.querySelector('.edupro-sidebar-help-btn--whatsapp');
+            if (waBtn && waBtn.href && waBtn.href.includes('wa.me')) {
+                try {
+                    const u = new URL(waBtn.href);
+                    const baseText = (waBtn.dataset.baseText || u.searchParams.get('text') || 'Hi, I have a question about this phlebotomy course.');
+                    waBtn.dataset.baseText = baseText;
+                    u.searchParams.set('text', `${baseText} (Preferred date: ${dateVal})`);
+                    waBtn.href = u.toString();
+                } catch (_) {}
+            }
+        }
+
+        chips.forEach((chip) => {
+            chip.addEventListener('click', () => applyDate(chip.dataset.eduproDateChip));
+        });
+
+        if (selectEl) {
+            selectEl.addEventListener('change', () => applyDate(selectEl.value));
+        }
+    }
+
     function boot() {
         initStickyHeader();
         initAnnouncementBar();
@@ -4096,6 +4163,7 @@
         initInlineVideos();
         initAccordions();
         initCourseTabs();
+        initCourseDatePicker();
         initLessonMarkComplete();
         initCurrencySwitcher();
         Cart.init();

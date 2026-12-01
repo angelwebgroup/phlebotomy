@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 // ---------------------------------------------------------------------------
 // 0. Constants
 // ---------------------------------------------------------------------------
-define( 'EDUPRO_VERSION',   '1.5.1' );
+define( 'EDUPRO_VERSION',   '1.7.1' );
 define( 'EDUPRO_DIR',       get_template_directory() );
 define( 'EDUPRO_URI',       get_template_directory_uri() );
 define( 'EDUPRO_INC',       EDUPRO_DIR . '/inc/' );
@@ -27,6 +27,7 @@ $edupro_inc_files = [
     'cart.php',
     'helpers.php',
     'site-settings.php',
+    'page-builder.php',
     'custom-post-types.php',
     'notifications.php',
     'taxonomies.php',
@@ -40,6 +41,7 @@ $edupro_inc_files = [
     'google-reviews.php',
     'shortcodes.php',
     'demo-setup.php',
+    'maxis-content.php',
 ];
 
 foreach ( $edupro_inc_files as $file ) {
@@ -232,8 +234,9 @@ if ( ! function_exists( 'edupro_enqueue_scripts' ) ) :
                 'ajaxurl'         => admin_url( 'admin-ajax.php' ),
                 'nonce'           => wp_create_nonce( 'edupro_nonce' ),
                 'site_url'        => get_site_url(),
-                'currency'        => function_exists( 'edupro_get_active_currency' ) ? edupro_get_active_currency() : 'INR',
-                'currency_symbol' => function_exists( 'edupro_get_currency_symbol' ) ? edupro_get_currency_symbol() : '₹',
+                'currency'             => function_exists( 'edupro_get_active_currency' ) ? edupro_get_active_currency() : 'GBP',
+                'currency_symbol'      => function_exists( 'edupro_get_currency_symbol' ) ? edupro_get_currency_symbol() : '£',
+                'currency_auto_detect' => ( function_exists( 'edupro_should_client_autodetect_currency' ) && edupro_should_client_autodetect_currency() ) ? '1' : '0',
                 'cart_url'        => function_exists( 'edupro_get_cart_url' ) ? edupro_get_cart_url() : home_url( '/cart/' ),
                 'checkout_url'    => function_exists( 'edupro_get_checkout_url' ) ? edupro_get_checkout_url() : home_url( '/checkout/' ),
             ]

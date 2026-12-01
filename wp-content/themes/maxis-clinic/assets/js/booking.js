@@ -1,0 +1,743 @@
+/**
+ * Maxis Clinic Booking — Lightweight Vanilla JS (Zero jQuery)
+ * Handles:
+ *  1. Rotating Top Notification Bar + Live Rolling Countdown (no currency clutter)
+ *  2. Persistent PPC UTM / GCLID / FBCLID / Referrer / Source-Page tracking
+ *  3. Interactive Monthly Calendar & Dynamic Per-Date Custom Time Slots
+ *  4. Multi-PayPal Link auto-selection by Course
+ *  5. Single Global Booking Form submission (inline & drawer) + dataLayer / Google Ads events
+ *  6. Google Reviews 3-card interactive carousel + FAQ accordions + Mobile menu
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.MCBookingConfig || {};
+
+  /* =========================================================================
+   * 1. ROTATING TOP NOTIFICATION BAR & ROLLING COUNTDOWN
+   * ========================================================================= */
+  (function initTopBar() {
+    var slides = document.querySelectorAll('.mc-notif-slide');
+    var prev = document.getElementById('mc-notif-prev');
+    var next = document.getElementById('mc-notif-next');
+    if (slides.length > 1) {
+      var idx = 0;
+      var show = function (n) {
+        idx = (n + slides.length) % slides.length;
+        slides.forEach(function (s, i) { s.classList.toggle('is-active', i === idx); });
+      };
+      if (prev) prev.addEventListener('click', function () { show(idx - 1); });
+      if (next) next.addEventListener('click', function () { show(idx + 1); });
+      setInterval(function () { show(idx + 1); }, 7000);
+    }
+
+    // Supports both Fixed End Date & Evergreen Rolling Hours per notification slide.
+    document.querySelectorAll('.mc-notif-timer').forEach(function (timerEl) {
+      var valEl = timerEl.querySelector('.mc-notif-timer-val') || timerEl;
+      var fixedIso = timerEl.getAttribute('data-countdown-end') || '';
+      var rollHrs = parseInt(timerEl.getAttribute('data-rolling-hours') || '0', 10);
+      var nid = timerEl.getAttribute('data-notif-id') || 'default';
+      var endTs = 0;
+
+      if (fixedIso) {
+        endTs = Date.parse(fixedIso) || 0;
+      } else if (rollHrs > 0) {
+        var key = 'mc_notif_roll_' + nid + '_' + rollHrs;
+        endTs = parseInt(localStorage.getItem(key) || '0', 10);
+        if (!endTs || endTs < Date.now() + 60000) {
+          endTs = Date.now() + rollHrs * 3600 * 1000;
+          try { localStorage.setItem(key, String(endTs)); } catch (e) {}
+        }
+      }
+
+      if (!endTs) return;
+
+      var tick = function () {
+        var diff = Math.max(0, Math.floor((endTs - Date.now()) / 1000));
+        if (diff === 0 && !fixedIso && rollHrs > 0) {
+          endTs = Date.now() + rollHrs * 3600 * 1000;
+          diff = rollHrs * 3600;
+        }
+        var d = Math.floor(diff / 86400);
+        var h = String(Math.floor((diff % 86400) / 3600)).padStart(2, '0');
+        var m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        var s = String(diff % 60).padStart(2, '0');
+        valEl.textContent = d > 0
+          ? ('Ends in ' + d + 'd ' + h + 'h : ' + m + 'm : ' + s + 's')
+          : ('Ends in ' + h + 'h : ' + m + 'm : ' + s + 's');
+      };
+      tick();
+      setInterval(tick, 1000);
+    });
+  })();
+
+  /* =========================================================================
+   * 2. PERSISTENT PPC ATTRIBUTION (survives clicking across pages)
+   * ========================================================================= */
+  var PPC_KEY = 'mc_ppc_attribution_v1';
+
+  function capturePPCAttribution() {
+    var params = new URLSearchParams(window.location.search);
+    var stored = {};
+    try { stored = JSON.parse(sessionStorage.getItem(PPC_KEY) || '{}') || {}; } catch (e) { stored = {}; }
+
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'].forEach(function (k) {
+      var val = params.get(k);
+      if (val) stored[k] = val;
+    });
+
+    if (!stored.landing_url) stored.landing_url = window.location.href;
+    if (!stored.referrer_url && document.referrer && document.referrer.indexOf(window.location.origin) !== 0) {
+      stored.referrer_url = document.referrer;
+    }
+    try { sessionStorage.setItem(PPC_KEY, JSON.stringify(stored)); } catch (e) {}
+    return stored;
+  }
+
+  var ppcData = capturePPCAttribution();
+
+  /* =========================================================================
+   * 3. BOOKING WIDGET CONTROLLER
+   * ========================================================================= */
+  var monthCache = {};
+  if (CFG.initialCalendar && CFG.initialCalendar.month) {
+    monthCache[CFG.initialCalendar.month + '|0'] = CFG.initialCalendar;
+  }
+
+  function fetchMonth(ym, courseId, cb) {
+    var key = ym + '|' + (courseId || 0);
+    if (monthCache[key]) { cb(monthCache[key]); return; }
+    var fd = new FormData();
+    fd.append('action', 'mc_get_calendar_month');
+    fd.append('nonce', CFG.nonce || '');
+    fd.append('month', ym);
+    fd.append('course_id', courseId || 0);
+
+    fetch(CFG.ajaxUrl, { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.success && res.data) {
+          monthCache[key] = res.data;
+          cb(res.data);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function initWidget(root) {
+    var form = root.querySelector('.mc-booking-form');
+    if (!form) return;
+
+    var calGrid = root.querySelector('.mc-bcal-grid');
+    var calTitle = root.querySelector('.mc-bcal-month');
+    var prevBtn = root.querySelector('.mc-bcal-prev');
+    var nextBtn = root.querySelector('.mc-bcal-next');
+    var slotsBox = root.querySelector('.mc-slots-box');
+    var dtTrigger = root.querySelector('.mc-dt-trigger');
+    var dtPanel = root.querySelector('.mc-dt-panel');
+    var dtValueEl = root.querySelector('.mc-dt-value');
+    var dtSubEl = root.querySelector('.mc-dt-sub');
+    var dtDoneBtn = root.querySelector('.mc-dt-done');
+    var dateInput = form.querySelector('input[name="booking_date"]');
+    var slotInput = form.querySelector('input[name="slot_id"]');
+    var paypalSelect = form.querySelector('select[name="paypal_link_id"]');
+    var errorBox = form.querySelector('.mc-form-error');
+    var submitBtn = form.querySelector('.mc-submit-btn');
+    var successBox = root.querySelector('.mc-inline-success');
+
+    var state = {
+      month: CFG.initialMonth || new Date().toISOString().slice(0, 7),
+      monthData: null,
+      courseId: parseInt(form.getAttribute('data-default-course') || '0', 10) || 0,
+      selectedDate: '',
+      selectedSlotId: 0,
+      selectedTimeLabel: ''
+    };
+
+    function setPickerOpen(open) {
+      if (!dtPanel || !dtTrigger) return;
+      dtPanel.hidden = !open;
+      dtTrigger.classList.toggle('is-open', open);
+      dtTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function updateDtTriggerSummary() {
+      if (!dtTrigger || !dtValueEl || !dtSubEl) return;
+      if (state.selectedDate && state.selectedSlotId) {
+        var dtObj = new Date(state.selectedDate + 'T12:00:00');
+        var niceDate = dtObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        dtValueEl.textContent = niceDate + (state.selectedTimeLabel ? ' • ' + state.selectedTimeLabel : '');
+        dtSubEl.textContent = 'Click to change clinic date or time slot';
+        dtTrigger.classList.add('has-value');
+      } else {
+        dtValueEl.textContent = 'Select Date & Time';
+        dtSubEl.textContent = 'Click to open live clinic calendar & custom time slots';
+        dtTrigger.classList.remove('has-value');
+      }
+    }
+
+    if (dtTrigger) {
+      dtTrigger.addEventListener('click', function () {
+        setPickerOpen(dtPanel && dtPanel.hidden);
+      });
+    }
+    if (dtDoneBtn) {
+      dtDoneBtn.addEventListener('click', function () {
+        setPickerOpen(false);
+      });
+    }
+
+    function syncHiddenTracking() {
+      var map = {
+        source_page_url: window.location.href,
+        source_page_title: document.title,
+        utm_source: ppcData.utm_source || '',
+        utm_medium: ppcData.utm_medium || '',
+        utm_campaign: ppcData.utm_campaign || '',
+        utm_term: ppcData.utm_term || '',
+        utm_content: ppcData.utm_content || '',
+        gclid: ppcData.gclid || '',
+        fbclid: ppcData.fbclid || '',
+        landing_url: ppcData.landing_url || window.location.href,
+        referrer_url: ppcData.referrer_url || ''
+      };
+      Object.keys(map).forEach(function (name) {
+        var el = form.querySelector('input[name="' + name + '"]');
+        if (el) el.value = map[name];
+      });
+    }
+    syncHiddenTracking();
+
+    function syncPaypalOptions(courseId) {
+      if (!paypalSelect || !Array.isArray(CFG.paypalLinks)) return;
+      var matched = CFG.paypalLinks.filter(function (lk) {
+        var cid = parseInt(lk.course_id || 0, 10);
+        return cid === 0 || cid === courseId;
+      });
+      if (!matched.length) matched = CFG.paypalLinks;
+
+      matched.sort(function (a, b) {
+        var aScore = (parseInt(a.course_id || 0, 10) === courseId ? 2 : 0) + (a.is_primary ? 1 : 0);
+        var bScore = (parseInt(b.course_id || 0, 10) === courseId ? 2 : 0) + (b.is_primary ? 1 : 0);
+        return bScore - aScore;
+      });
+
+      paypalSelect.innerHTML = matched.map(function (lk) {
+        var amt = lk.amount ? ' — £' + lk.amount : '';
+        return '<option value="' + escapeHtml(lk.id) + '">' + escapeHtml(lk.label) + (lk.label.indexOf('£') === -1 ? escapeHtml(amt) : '') + '</option>';
+      }).join('');
+    }
+
+    var pills = form.querySelectorAll('.mc-course-pill');
+    function selectCourse(courseId, reloadCal) {
+      state.courseId = parseInt(courseId || 0, 10) || 0;
+      pills.forEach(function (pill) {
+        var radio = pill.querySelector('input[type="radio"]');
+        var isMatch = radio && parseInt(radio.value, 10) === state.courseId;
+        pill.classList.toggle('is-selected', !!isMatch);
+        if (radio && isMatch) radio.checked = true;
+      });
+      syncPaypalOptions(state.courseId);
+      if (reloadCal) loadMonth(state.month, '', 0);
+    }
+
+    pills.forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        var radio = pill.querySelector('input[type="radio"]');
+        if (radio) selectCourse(radio.value, true);
+      });
+    });
+
+    function renderSlotsForDate(isoDate, preselectSlotId) {
+      if (!slotsBox) return;
+      var dayObj = state.monthData && state.monthData.days ? state.monthData.days[isoDate] : null;
+      if (!dayObj || !dayObj.bookable || !dayObj.slots || !dayObj.slots.length) {
+        state.selectedDate = '';
+        state.selectedSlotId = 0;
+        state.selectedTimeLabel = '';
+        dateInput.value = '';
+        slotInput.value = '';
+        updateDtTriggerSummary();
+        slotsBox.innerHTML = '<div class="mc-slots-placeholder">Select an available blue date above to view its custom clinic time slots.</div>';
+        return;
+      }
+
+      var openSlots = dayObj.slots.filter(function (s) { return s.status === 'active' && !s.is_full; });
+      var html = '<div class="mc-slot-options">';
+      openSlots.forEach(function (s, idx) {
+        var isChosen = preselectSlotId ? (s.id === preselectSlotId) : (idx === 0);
+        if (isChosen) {
+          state.selectedSlotId = s.id;
+          state.selectedTimeLabel = s.time_label;
+          slotInput.value = String(s.id);
+        }
+        html += '<button type="button" class="mc-slot-btn' + (isChosen ? ' is-selected' : '') + '" data-slot-id="' + s.id + '" data-time-label="' + escapeHtml(s.time_label) + '">'
+          + '<span class="mc-slot-btn-time">' + escapeHtml(s.time_label) + '</span>'
+          + '<span class="mc-slot-btn-seats">' + s.remaining + ' seat' + (s.remaining === 1 ? '' : 's') + ' left</span>'
+          + '</button>';
+      });
+      html += '</div>';
+      slotsBox.innerHTML = html;
+      updateDtTriggerSummary();
+
+      slotsBox.querySelectorAll('.mc-slot-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          slotsBox.querySelectorAll('.mc-slot-btn').forEach(function (b) { b.classList.remove('is-selected'); });
+          btn.classList.add('is-selected');
+          state.selectedSlotId = parseInt(btn.getAttribute('data-slot-id'), 10);
+          state.selectedTimeLabel = btn.getAttribute('data-time-label') || '';
+          slotInput.value = String(state.selectedSlotId);
+          updateDtTriggerSummary();
+        });
+      });
+    }
+
+    function renderCalendar(data, preselectDate, preselectSlotId) {
+      state.monthData = data;
+      state.month = data.month;
+      if (calTitle) calTitle.textContent = data.label;
+      if (!calGrid) return;
+
+      var html = '';
+      var pad = (data.first_dow || 1) - 1;
+      for (var p = 0; p < pad; p++) html += '<div></div>';
+
+      var firstBookable = '';
+      Object.keys(data.days).forEach(function (iso) {
+        var d = data.days[iso];
+        if (d.bookable && !firstBookable) firstBookable = iso;
+        var cls = 'mc-bcal-day';
+        var titleAttr = '';
+        if (d.is_holiday) {
+          cls += ' is-holiday';
+          titleAttr = ' title="' + escapeHtml(d.holiday_title || 'Clinic Holiday') + '"';
+        } else if (d.bookable) {
+          cls += ' is-available';
+          titleAttr = ' title="' + d.open_seats + ' seats open"';
+        }
+        html += '<button type="button" class="' + cls + '" data-date="' + iso + '"' + (d.bookable ? '' : ' disabled') + titleAttr + '>' + d.day + '</button>';
+      });
+
+      calGrid.innerHTML = html;
+      calGrid.querySelectorAll('.mc-bcal-day.is-available').forEach(function (btn) {
+        btn.addEventListener('click', function () { pickDate(btn.getAttribute('data-date'), 0); });
+      });
+
+      var targetDate = (preselectDate && data.days[preselectDate] && data.days[preselectDate].bookable)
+        ? preselectDate
+        : ((state.selectedDate && data.days[state.selectedDate] && data.days[state.selectedDate].bookable) ? state.selectedDate : firstBookable);
+
+      if (targetDate) pickDate(targetDate, preselectSlotId || 0);
+      else renderSlotsForDate('', 0);
+    }
+
+    function pickDate(isoDate, preselectSlotId) {
+      state.selectedDate = isoDate;
+      dateInput.value = isoDate;
+      calGrid.querySelectorAll('.mc-bcal-day').forEach(function (b) {
+        b.classList.toggle('is-selected', b.getAttribute('data-date') === isoDate);
+      });
+      renderSlotsForDate(isoDate, preselectSlotId);
+    }
+
+    function loadMonth(ym, preselectDate, preselectSlotId) {
+      if (calTitle) calTitle.textContent = 'Loading...';
+      fetchMonth(ym, state.courseId, function (data) {
+        renderCalendar(data, preselectDate, preselectSlotId);
+      });
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { if (state.monthData && state.monthData.prev_month) loadMonth(state.monthData.prev_month, '', 0); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { if (state.monthData && state.monthData.next_month) loadMonth(state.monthData.next_month, '', 0); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (errorBox) { errorBox.textContent = ''; errorBox.classList.remove('is-visible'); }
+
+      if (!dateInput.value || !slotInput.value) {
+        setPickerOpen(true);
+        if (errorBox) {
+          errorBox.textContent = 'Please select an available clinic date and time slot above.';
+          errorBox.classList.add('is-visible');
+        }
+        return;
+      }
+
+      syncHiddenTracking();
+      var origText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Reserving Your Clinic Slot...'; }
+
+      var fd = new FormData(form);
+      fd.append('action', 'mc_submit_booking');
+      fd.append('nonce', CFG.nonce || '');
+
+      fetch(CFG.ajaxUrl, { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.success) {
+            var msg = (res && res.data && res.data.message) ? res.data.message : 'Please check your details and try again.';
+            if (errorBox) { errorBox.textContent = msg; errorBox.classList.add('is-visible'); }
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+            return;
+          }
+
+          var d = res.data;
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: 'booking_lead_submitted',
+            booking_ref: d.booking_ref,
+            course_name: d.course_title,
+            value: d.course_price || 0,
+            currency: 'GBP',
+            clinic_date: d.booking_date,
+            clinic_time: d.booking_time
+          });
+          if (typeof window.gtag === 'function' && CFG.adsConversionId && CFG.adsLabel) {
+            window.gtag('event', 'conversion', {
+              send_to: CFG.adsConversionId + '/' + CFG.adsLabel,
+              value: d.course_price || 0,
+              currency: 'GBP',
+              transaction_id: d.booking_ref
+            });
+          }
+          if (typeof window.fbq === 'function') {
+            window.fbq('track', 'Lead', { content_name: d.course_title, value: d.course_price || 0, currency: 'GBP' });
+          }
+
+          if (CFG.redirectMode === 'thank_you' && d.thank_you_url) {
+            window.location.href = d.thank_you_url;
+            return;
+          }
+
+          form.style.display = 'none';
+          if (successBox) {
+            successBox.querySelector('.mc-res-ref').textContent = d.booking_ref;
+            successBox.querySelector('.mc-res-course').textContent = d.course_title;
+            successBox.querySelector('.mc-res-datetime').textContent = d.booking_date + ' • ' + d.booking_time;
+            var ppBtn = successBox.querySelector('.mc-res-paypal-btn');
+            if (ppBtn) {
+              ppBtn.href = d.paypal_url || '#';
+              ppBtn.style.display = d.paypal_url ? 'inline-flex' : 'none';
+            }
+            successBox.classList.add('is-visible');
+          }
+        })
+        .catch(function () {
+          if (errorBox) {
+            errorBox.textContent = 'Network error. Please try again or call ' + (CFG.clinicPhone || '0203 004 9772') + '.';
+            errorBox.classList.add('is-visible');
+          }
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+        });
+    });
+
+    root._mcPreselect = function (opts) {
+      opts = opts || {};
+      if (opts.courseId) selectCourse(opts.courseId, false);
+      if (opts.date) {
+        loadMonth(opts.date.slice(0, 7), opts.date, opts.slotId || 0);
+        setPickerOpen(true);
+      } else {
+        loadMonth(state.month, '', 0);
+      }
+    };
+
+    if (!state.courseId && pills.length) {
+      var firstRadio = pills[0].querySelector('input[type="radio"]');
+      if (firstRadio) state.courseId = parseInt(firstRadio.value, 10) || 0;
+    }
+    selectCourse(state.courseId, false);
+    if (CFG.initialCalendar && CFG.initialCalendar.days) {
+      renderCalendar(CFG.initialCalendar, '', 0);
+      if (state.courseId > 0) {
+        fetchMonth(state.month, state.courseId, function (data) {
+          renderCalendar(data, state.selectedDate, state.selectedSlotId);
+        });
+      }
+    } else {
+      loadMonth(state.month, '', 0);
+    }
+  }
+
+  document.querySelectorAll('.mc-booking-widget').forEach(initWidget);
+
+  /* =========================================================================
+   * 4. GLOBAL BOOKING DRAWER & QUICK-BOOK TRIGGERS
+   * ========================================================================= */
+  var drawerOverlay = document.getElementById('mc-booking-drawer');
+  var drawerWidget = drawerOverlay ? drawerOverlay.querySelector('.mc-booking-widget') : null;
+
+  function openBookingDrawer(opts) {
+    if (!drawerOverlay) return;
+    drawerOverlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    if (drawerWidget && typeof drawerWidget._mcPreselect === 'function') {
+      drawerWidget._mcPreselect(opts || {});
+    }
+  }
+  function closeBookingDrawer() {
+    if (!drawerOverlay) return;
+    drawerOverlay.classList.remove('is-open');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-booking]').forEach(function (trigger) {
+    trigger.addEventListener('click', function (e) {
+      var courseId = parseInt(trigger.getAttribute('data-course-id') || '0', 10);
+      var date = trigger.getAttribute('data-date') || '';
+      var slotId = parseInt(trigger.getAttribute('data-slot-id') || '0', 10);
+      var inlineSection = document.querySelector('#book-now .mc-booking-widget');
+
+      if (trigger.getAttribute('data-prefer-inline') === '1' && inlineSection && typeof inlineSection._mcPreselect === 'function') {
+        e.preventDefault();
+        inlineSection._mcPreselect({ courseId: courseId, date: date, slotId: slotId });
+        inlineSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      e.preventDefault();
+      openBookingDrawer({ courseId: courseId, date: date, slotId: slotId });
+    });
+  });
+
+  if (drawerOverlay) {
+    drawerOverlay.addEventListener('click', function (e) {
+      if (e.target === drawerOverlay || e.target.closest('.mc-drawer-close')) closeBookingDrawer();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBookingDrawer(); });
+  }
+
+  /* =========================================================================
+   * 5. GOOGLE REVIEWS 3-CARD CAROUSEL
+   * ========================================================================= */
+  document.querySelectorAll('.mc-greviews-slider-wrap').forEach(function (wrap) {
+    var cards = Array.prototype.slice.call(wrap.querySelectorAll('.mc-greview-card'));
+    var prevBtn = wrap.querySelector('.mc-rev-prev');
+    var nextBtn = wrap.querySelector('.mc-rev-next');
+    var dotsWrap = wrap.querySelector('.mc-carousel-dots');
+    if (!cards.length) return;
+
+    var perPage = window.innerWidth <= 768 ? 1 : 3;
+    var page = 0;
+    var totalPages = Math.ceil(cards.length / perPage);
+
+    function renderDots() {
+      if (!dotsWrap) return;
+      dotsWrap.innerHTML = '';
+      for (var i = 0; i < totalPages; i++) {
+        (function (p) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mc-carousel-dot' + (p === page ? ' is-active' : '');
+          b.setAttribute('aria-label', 'Reviews page ' + (p + 1));
+          b.addEventListener('click', function () { page = p; update(); });
+          dotsWrap.appendChild(b);
+        })(i);
+      }
+    }
+
+    function update() {
+      perPage = window.innerWidth <= 768 ? 1 : 3;
+      totalPages = Math.ceil(cards.length / perPage);
+      if (page >= totalPages) page = 0;
+      if (page < 0) page = totalPages - 1;
+      var start = page * perPage;
+      var end = start + perPage;
+      cards.forEach(function (c, i) {
+        c.classList.toggle('is-hidden', i < start || i >= end);
+      });
+      renderDots();
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { page--; update(); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { page++; update(); });
+    window.addEventListener('resize', update);
+    update();
+  });
+
+  // Mobile Menu & FAQ Accordions.
+  var mobileToggle = document.getElementById('mc-mobile-toggle');
+  var mobileMenu = document.getElementById('mc-mobile-menu');
+  if (mobileToggle && mobileMenu) {
+    mobileToggle.addEventListener('click', function () { mobileMenu.classList.toggle('is-open'); });
+  }
+  document.querySelectorAll('.mc-faq-q').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.mc-faq-item');
+      if (item) item.classList.toggle('is-open');
+    });
+  });
+
+  /* =========================================================================
+   * 6. LIGHTWEIGHT CLICK-TO-PLAY YOUTUBE EMBEDS (ZERO PAGE-SPEED BLOAT)
+   * ========================================================================= */
+  function activateYoutube(el) {
+    var vid = el.getAttribute('data-yt-id');
+    if (!vid || el.querySelector('iframe')) return;
+    el.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="Maxis Healthcare Video"></iframe>';
+  }
+  document.querySelectorAll('.mc-yt-facade').forEach(function (el) {
+    el.addEventListener('click', function () { activateYoutube(el); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateYoutube(el); }
+    });
+  });
+
+  /* =========================================================================
+   * 7. FULL-SIZE GALLERY LIGHTBOX (CLICK ANY IMAGE TO ZOOM + KEYBOARD NAV)
+   * ========================================================================= */
+  var lb = document.getElementById('mc-lightbox');
+  var lbImg = document.getElementById('mc-lb-img');
+  var lbCap = document.getElementById('mc-lb-caption');
+  var lbCount = document.getElementById('mc-lb-counter');
+  var galleryItems = Array.prototype.slice.call(document.querySelectorAll('.mc-gallery-item[data-lightbox-src]'));
+
+  if (lb && lbImg && galleryItems.length) {
+    var lbIdx = 0;
+
+    function showLightbox(i) {
+      lbIdx = (i + galleryItems.length) % galleryItems.length;
+      var item = galleryItems[lbIdx];
+      lbImg.src = item.getAttribute('data-lightbox-src') || '';
+      lbImg.alt = item.getAttribute('data-lightbox-caption') || '';
+      if (lbCap) lbCap.textContent = item.getAttribute('data-lightbox-caption') || '';
+      if (lbCount) lbCount.textContent = (lbIdx + 1) + ' / ' + galleryItems.length;
+      lb.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+    function closeLightbox() {
+      lb.hidden = true;
+      lbImg.src = '';
+      document.body.style.overflow = '';
+    }
+
+    galleryItems.forEach(function (item, idx) {
+      item.addEventListener('click', function () { showLightbox(idx); });
+    });
+
+    lb.addEventListener('click', function (e) {
+      if (e.target === lb || e.target.closest('.mc-lb-close')) closeLightbox();
+      else if (e.target.closest('.mc-lb-prev')) showLightbox(lbIdx - 1);
+      else if (e.target.closest('.mc-lb-next')) showLightbox(lbIdx + 1);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') showLightbox(lbIdx - 1);
+      else if (e.key === 'ArrowRight') showLightbox(lbIdx + 1);
+    });
+  }
+
+  /* =========================================================================
+   * 8. SIMPLE CONTACT PAGE FORM (AJAX + SOURCE PAGE / PPC TRACKING)
+   * ========================================================================= */
+  var contactForm = document.getElementById('mc-simple-contact-form');
+  if (contactForm) {
+    contactForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('mc-contact-error');
+      var okEl = document.getElementById('mc-contact-success');
+      var btn = document.getElementById('mc-contact-submit');
+
+      if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
+      if (okEl) { okEl.hidden = true; }
+
+      var setVal = function (n, v) {
+        var el = contactForm.querySelector('input[name="' + n + '"]');
+        if (el) el.value = v || '';
+      };
+      setVal('source_page_url', window.location.href);
+      setVal('source_page_title', document.title);
+      setVal('utm_source', ppcData.utm_source);
+      setVal('utm_medium', ppcData.utm_medium);
+      setVal('utm_campaign', ppcData.utm_campaign);
+      setVal('gclid', ppcData.gclid);
+      setVal('fbclid', ppcData.fbclid);
+
+      var orig = btn ? btn.textContent : 'Send Message →';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Message...'; }
+
+      var fd = new FormData(contactForm);
+      fd.append('action', 'mc_submit_contact');
+      fd.append('nonce', CFG.nonce || '');
+
+      fetch(CFG.ajaxUrl, { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          if (!res || !res.success) {
+            if (errEl) {
+              errEl.textContent = (res && res.data && res.data.message) ? res.data.message : 'Please check all required fields and try again.';
+              errEl.classList.add('is-visible');
+            }
+            return;
+          }
+          contactForm.reset();
+          if (okEl) {
+            okEl.textContent = '✓ ' + (res.data.message || 'Thank you! Your message has been sent.');
+            okEl.hidden = false;
+          }
+        })
+        .catch(function () {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          if (errEl) {
+            errEl.textContent = 'Network error. Please try again or call ' + (CFG.clinicPhone || '0203 004 9772') + '.';
+            errEl.classList.add('is-visible');
+          }
+        });
+    });
+  }
+
+  /* =========================================================================
+   * 9. INTERACTIVE ELIGIBILITY CHECKER (MEDICAL £187 vs NON-MEDICAL £227)
+   * ========================================================================= */
+  document.querySelectorAll('.mc-elig-form').forEach(function (ef) {
+    var sel = ef.querySelector('.mc-elig-select');
+    var card = ef.closest('.mc-elig-card');
+    var resBox = card ? card.querySelector('.mc-elig-result') : null;
+    if (!sel || !resBox) return;
+
+    ef.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var val = sel.value;
+      if (!val) {
+        sel.focus();
+        return;
+      }
+      var medId = parseInt(ef.getAttribute('data-med-id') || '0', 10);
+      var nonMedId = parseInt(ef.getAttribute('data-nonmed-id') || '0', 10);
+
+      if (val === 'medical') {
+        resBox.innerHTML = '<div><strong>✓ You Qualify for: Medical Background Fast-Track Phlebotomy (£187.00)</strong>'
+          + '<span>1-Day Intensive Theory + Dry Lab in London (W7 1LL) + Part Two Supervised Live Bloods.</span></div>'
+          + '<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-elig-book="' + medId + '">Reserve Your Seat (£187) &rarr;</button>';
+      } else {
+        resBox.innerHTML = '<div><strong>✓ You Qualify for: Non-Medical Beginners + Advance Phlebotomy (£227.00)</strong>'
+          + '<span>Zero medical experience needed — 1-Day Foundation + Dry Lab + Part Two Supervised Live Bloods.</span></div>'
+          + '<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-elig-book="' + nonMedId + '">Reserve Your Seat (£227) &rarr;</button>';
+      }
+      resBox.hidden = false;
+
+      var bookBtn = resBox.querySelector('[data-elig-book]');
+      if (bookBtn) {
+        bookBtn.addEventListener('click', function () {
+          var cid = parseInt(bookBtn.getAttribute('data-elig-book') || '0', 10);
+          var inlineSec = document.querySelector('#book-now .mc-booking-widget');
+          if (inlineSec && typeof inlineSec._mcPreselect === 'function') {
+            inlineSec._mcPreselect({ courseId: cid });
+            inlineSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            openBookingDrawer({ courseId: cid });
+          }
+        });
+      }
+    });
+  });
+})();

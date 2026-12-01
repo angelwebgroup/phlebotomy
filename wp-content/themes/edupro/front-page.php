@@ -22,13 +22,32 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-// Safe helper for reading Website Settings (inc/site-settings.php).
+// Per-Page Builder helpers (Pages → Home → Edit) with Website Settings fallback.
+$home_page_id = (int) get_option( 'page_on_front', 0 );
+if ( ! $home_page_id ) {
+    $home_page_id = (int) get_queried_object_id();
+}
+
 $edupro_setting = function ( $key, $default = '' ) {
     if ( function_exists( 'edupro_get_site_setting' ) ) {
         $val = edupro_get_site_setting( $key, $default );
         return ( '' !== $val && null !== $val ) ? $val : $default;
     }
     return $default;
+};
+
+$edupro_pb = function ( $key, $default = '' ) use ( $home_page_id ) {
+    if ( $home_page_id && function_exists( 'edupro_get_page_field' ) ) {
+        return edupro_get_page_field( $home_page_id, $key, $default );
+    }
+    return $default;
+};
+
+$edupro_pb_on = function ( $key, $default = true ) use ( $home_page_id ) {
+    if ( $home_page_id && function_exists( 'edupro_is_page_section_enabled' ) ) {
+        return edupro_is_page_section_enabled( $home_page_id, $key, $default );
+    }
+    return (bool) $default;
 };
 
 $edupro_toggle = function ( $key, $default = '1' ) {
@@ -43,31 +62,57 @@ $register_id  = (int) get_option( 'edupro_register_page_id' );
 $register_url = $register_id ? get_permalink( $register_id ) : home_url( '/student-register/' );
 $site_name    = $edupro_setting( 'site_name', get_bloginfo( 'name' ) );
 
-// ── 1. Hero Settings ──────────────────────────────────────────────────────────
-$hero_style          = $edupro_setting( 'hero_style', 'glass_light' );
+// ── 1. Hero Settings (Page Builder overrides Website Settings) ────────────────
+$hero_style          = $edupro_pb( 'hero_style', $edupro_setting( 'hero_style', 'glass_light' ) );
 $hero_is_glass       = ( 'dark_pro' !== $hero_style );
-$hero_badge          = $edupro_setting( 'hero_badge', __( "UK & India's Leading Online Learning & CPD Provider", 'edupro' ) );
-$hero_heading        = $edupro_setting( 'hero_heading', get_theme_mod( 'edupro_hero_heading', __( 'An Interactive Platform For', 'edupro' ) ) );
-$hero_highlight_word = $edupro_setting( 'hero_highlight_word', __( 'Learning', 'edupro' ) );
-$hero_subheading     = $edupro_setting( 'hero_subtitle', get_theme_mod( 'edupro_hero_subheading', __( 'Advance your career from anywhere in the world with industry-recognized certifications, expert tutor mentorship, and flexible self-paced study.', 'edupro' ) ) );
+$hero_bg_image       = (string) $edupro_pb( 'hero_bg_image', '' );
+$hero_badge          = $edupro_pb( 'hero_badge', $edupro_setting( 'hero_badge', __( "UK & India's Leading Online Learning & CPD Provider", 'edupro' ) ) );
+$hero_heading        = $edupro_pb( 'hero_heading', $edupro_setting( 'hero_heading', get_theme_mod( 'edupro_hero_heading', __( 'An Interactive Platform For', 'edupro' ) ) ) );
+$hero_highlight_word = $edupro_pb( 'hero_highlight_word', $edupro_setting( 'hero_highlight_word', __( 'Learning', 'edupro' ) ) );
+$hero_subheading     = $edupro_pb( 'hero_subtitle', $edupro_setting( 'hero_subtitle', get_theme_mod( 'edupro_hero_subheading', __( 'Advance your career from anywhere in the world with industry-recognized certifications, expert tutor mentorship, and flexible self-paced study.', 'edupro' ) ) ) );
+$hero_search_ph      = $edupro_pb( 'hero_search_placeholder', __( 'Search courses (e.g., Phlebotomy, Medical, Beginners)…', 'edupro' ) );
 $hero_video_url      = get_theme_mod( 'edupro_hero_video_url', '' );
+
+$hero_card_badge     = $edupro_pb( 'hero_card_badge', __( 'NHS Practising Trainers • Est. 2005', 'edupro' ) );
+$hero_card_heading   = $edupro_pb( 'hero_card_heading', __( 'Fast-Track Phlebotomy Certification', 'edupro' ) );
+$hero_card_list_raw  = $edupro_pb(
+    'hero_card_checklist',
+    implode(
+        "\n",
+        array(
+            __( 'Part 1: 1-Day Theory + Dry Lab (London W7 1LL)', 'edupro' ),
+            __( 'Part 2: Supervised Live Bloods Clinical Placement', 'edupro' ),
+            __( 'UKRLP Reg. 10029319 & Skills for Health NOS', 'edupro' ),
+            __( '100% Iron-Clad Satisfaction Guarantee (+ £25 Travel)', 'edupro' ),
+        )
+    )
+);
+$hero_card_checklist = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) $hero_card_list_raw ) ) );
+$hero_card_s1_val    = $edupro_pb( 'hero_card_stat1_val', '99.5%' );
+$hero_card_s1_lbl    = $edupro_pb( 'hero_card_stat1_lbl', __( 'Pass Rate', 'edupro' ) );
+$hero_card_s2_val    = $edupro_pb( 'hero_card_stat2_val', '20+ Yrs' );
+$hero_card_s2_lbl    = $edupro_pb( 'hero_card_stat2_lbl', __( 'London Est. 2005', 'edupro' ) );
+$hero_cta1_text      = $edupro_pb( 'hero_cta1_text', __( 'View Courses & 2026–27 Dates', 'edupro' ) );
+$hero_cta1_url       = $edupro_pb( 'hero_cta1_url', $courses_url );
+$hero_cta2_text      = $edupro_pb( 'hero_cta2_text', __( 'Register for Free E-Lessons', 'edupro' ) );
+$hero_cta2_url       = $edupro_pb( 'hero_cta2_url', $register_url );
 
 $hero_highlights = array(
     array(
-        'title' => $edupro_setting( 'hero_card_1_title', __( '1000+ Online Courses', 'edupro' ) ),
-        'desc'  => $edupro_setting( 'hero_card_1_desc', __( 'CPD, QLS & career-focused tracks', 'edupro' ) ),
+        'title' => $edupro_pb( 'hero_hl1_title', $edupro_setting( 'hero_card_1_title', __( '1000+ Online Courses', 'edupro' ) ) ),
+        'desc'  => $edupro_pb( 'hero_hl1_desc', $edupro_setting( 'hero_card_1_desc', __( 'CPD, QLS & career-focused tracks', 'edupro' ) ) ),
         'tint'  => 'rose',
         'icon'  => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
     ),
     array(
-        'title' => $edupro_setting( 'hero_card_2_title', __( 'Lifetime Access', 'edupro' ) ),
-        'desc'  => $edupro_setting( 'hero_card_2_desc', __( 'Study at your own pace, 24/7', 'edupro' ) ),
+        'title' => $edupro_pb( 'hero_hl2_title', $edupro_setting( 'hero_card_2_title', __( 'Lifetime Access', 'edupro' ) ) ),
+        'desc'  => $edupro_pb( 'hero_hl2_desc', $edupro_setting( 'hero_card_2_desc', __( 'Study at your own pace, 24/7', 'edupro' ) ) ),
         'tint'  => 'purple',
         'icon'  => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
     ),
     array(
-        'title' => $edupro_setting( 'hero_card_3_title', __( 'Accredited Certificates', 'edupro' ) ),
-        'desc'  => $edupro_setting( 'hero_card_3_desc', __( 'Instant verifiable digital PDF', 'edupro' ) ),
+        'title' => $edupro_pb( 'hero_hl3_title', $edupro_setting( 'hero_card_3_title', __( 'Accredited Certificates', 'edupro' ) ) ),
+        'desc'  => $edupro_pb( 'hero_hl3_desc', $edupro_setting( 'hero_card_3_desc', __( 'Instant verifiable digital PDF', 'edupro' ) ) ),
         'tint'  => 'emerald',
         'icon'  => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>',
     ),
@@ -109,54 +154,69 @@ $category_icon_map = array(
 $default_cat_svg = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
 $cat_tints       = array( 'rose', 'purple', 'amber', 'emerald', 'sky', 'pink', 'violet', 'indigo', 'orange' );
 
-// ── Featured Courses Query (preserved 100%) ───────────────────────────────────
+// ── Featured Courses Query (preserved 100%, count configurable per page) ─────
+$home_courses_limit = absint( $edupro_pb( 'courses_count', 8 ) );
+if ( $home_courses_limit < 1 || $home_courses_limit > 24 ) {
+    $home_courses_limit = 8;
+}
 $featured_courses_query = new WP_Query( array(
     'post_type'      => 'lms_course',
     'post_status'    => 'publish',
-    'posts_per_page' => 8,
+    'posts_per_page' => $home_courses_limit,
     'orderby'        => 'date',
     'order'          => 'DESC',
 ) );
 
-// ── Section Toggles & Content ─────────────────────────────────────────────────
-$brands_enabled    = $edupro_toggle( 'brands_enabled', '1' );
-$spotlight_enabled = $edupro_toggle( 'spotlight_enabled', '1' );
-$giftcard_enabled  = $edupro_toggle( 'giftcard_enabled', '1' );
+// ── Section Toggles (Per-Page Builder overrides Website Settings) ─────────────
+$hero_enabled       = $edupro_pb_on( 'show_hero', true );
+$brands_enabled     = $edupro_pb_on( 'show_brands', $edupro_toggle( 'brands_enabled', '1' ) );
+$categories_enabled = $edupro_pb_on( 'show_categories', true );
+$courses_enabled    = $edupro_pb_on( 'show_courses', true );
+$spotlight_enabled  = $edupro_pb_on( 'show_spotlight', $edupro_toggle( 'spotlight_enabled', '1' ) );
+$giftcard_enabled   = $edupro_pb_on( 'show_giftcard', $edupro_toggle( 'giftcard_enabled', '1' ) );
+$stats_enabled      = $edupro_pb_on( 'show_stats', true );
+$why_enabled        = $edupro_pb_on( 'show_why', true );
+$guarantee_enabled  = $edupro_pb_on( 'show_guarantee', true );
+$reviews_enabled    = $edupro_pb_on( 'show_reviews', true );
+$newsletter_enabled = $edupro_pb_on( 'show_newsletter', true );
 
-// Alumni Spotlight settings.
-$spotlight_badge        = $edupro_setting( 'spotlight_badge', __( 'Alumni Spotlight', 'edupro' ) );
-$spotlight_heading      = $edupro_setting( 'spotlight_heading', __( 'Success Stories', 'edupro' ) );
-$spotlight_text         = $edupro_setting( 'spotlight_text', __( 'Thousands of learners across the UK, India, and 140+ countries have launched new careers, earned promotions, and gained CPD-accredited qualifications through our interactive online courses.', 'edupro' ) );
-$spotlight_text_2       = $edupro_setting( 'spotlight_text_2', __( 'Hear directly from our graduates about how structured practical assessments and 24/7 tutor mentorship helped them achieve real-world career milestones.', 'edupro' ) );
-$spotlight_stat_1_val   = $edupro_setting( 'spotlight_stat_1_val', '96%' );
-$spotlight_stat_1_label = $edupro_setting( 'spotlight_stat_1_label', __( 'Career Advancement Rate', 'edupro' ) );
-$spotlight_stat_2_val   = $edupro_setting( 'spotlight_stat_2_val', '140+' );
-$spotlight_stat_2_label = $edupro_setting( 'spotlight_stat_2_label', __( 'Countries Represented', 'edupro' ) );
-$spotlight_video_url    = $edupro_setting( 'spotlight_video_url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' );
-$spotlight_video_thumb  = $edupro_setting( 'spotlight_video_thumb', '' );
-$spotlight_video_name   = $edupro_setting( 'spotlight_video_name', 'OLIVIA SZULC' );
-$spotlight_video_label  = $edupro_setting( 'spotlight_video_label', __( 'GRADUATE INTERVIEW', 'edupro' ) );
+// Alumni Spotlight settings (Page Builder → Website Settings → Default).
+$spotlight_badge        = $edupro_pb( 'spotlight_badge', $edupro_setting( 'spotlight_badge', __( 'Alumni Spotlight', 'edupro' ) ) );
+$spotlight_heading      = $edupro_pb( 'spotlight_heading', $edupro_setting( 'spotlight_heading', __( 'Success Stories', 'edupro' ) ) );
+$spotlight_text         = $edupro_pb( 'spotlight_text', $edupro_setting( 'spotlight_text', __( 'Thousands of learners across the UK, India, and 140+ countries have launched new careers, earned promotions, and gained CPD-accredited qualifications through our interactive online courses.', 'edupro' ) ) );
+$spotlight_text_2       = $edupro_pb( 'spotlight_text_2', $edupro_setting( 'spotlight_text_2', __( 'Hear directly from our graduates about how structured practical assessments and 24/7 tutor mentorship helped them achieve real-world career milestones.', 'edupro' ) ) );
+$spotlight_stat_1_val   = $edupro_pb( 'spotlight_stat_1_val', $edupro_setting( 'spotlight_stat_1_val', '96%' ) );
+$spotlight_stat_1_label = $edupro_pb( 'spotlight_stat_1_label', $edupro_setting( 'spotlight_stat_1_label', __( 'Career Advancement Rate', 'edupro' ) ) );
+$spotlight_stat_2_val   = $edupro_pb( 'spotlight_stat_2_val', $edupro_setting( 'spotlight_stat_2_val', '140+' ) );
+$spotlight_stat_2_label = $edupro_pb( 'spotlight_stat_2_label', $edupro_setting( 'spotlight_stat_2_label', __( 'Countries Represented', 'edupro' ) ) );
+$spotlight_video_url    = $edupro_pb( 'spotlight_video_url', $edupro_setting( 'spotlight_video_url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' ) );
+$spotlight_video_thumb  = $edupro_pb( 'spotlight_video_thumb', $edupro_setting( 'spotlight_video_thumb', '' ) );
+$spotlight_video_name   = $edupro_pb( 'spotlight_video_name', $edupro_setting( 'spotlight_video_name', 'MAXIS GRADUATES' ) );
+$spotlight_video_label  = $edupro_pb( 'spotlight_video_label', $edupro_setting( 'spotlight_video_label', __( 'GRADUATE INTERVIEW', 'edupro' ) ) );
 
-// Gift Card settings.
-$giftcard_eyebrow     = $edupro_setting( 'giftcard_eyebrow', __( 'SHARE KNOWLEDGE', 'edupro' ) );
-$giftcard_heading     = $edupro_setting( 'giftcard_heading', __( 'Order Gift Card for Your Loved Ones Today', 'edupro' ) );
-$giftcard_desc        = $edupro_setting( 'giftcard_desc', __( 'Give the gift of lifelong career growth. Our digital Gift Pass unlocks access to hundreds of accredited online courses — delivered instantly to their inbox.', 'edupro' ) );
-$giftcard_bullets_raw = $edupro_setting(
+// Gift Card settings (Page Builder → Website Settings → Default).
+$giftcard_eyebrow     = $edupro_pb( 'giftcard_eyebrow', $edupro_setting( 'giftcard_eyebrow', __( 'SHARE KNOWLEDGE', 'edupro' ) ) );
+$giftcard_heading     = $edupro_pb( 'giftcard_heading', $edupro_setting( 'giftcard_heading', __( 'Order Gift Card for Your Loved Ones Today', 'edupro' ) ) );
+$giftcard_desc        = $edupro_pb( 'giftcard_desc', $edupro_setting( 'giftcard_desc', __( 'Give the gift of lifelong career growth. Our digital Gift Pass unlocks access to hundreds of accredited online courses — delivered instantly to their inbox.', 'edupro' ) ) );
+$giftcard_bullets_raw = $edupro_pb(
     'giftcard_bullets',
-    implode(
-        "\n",
-        array(
-            __( 'Redeemable across 500+ accredited online courses', 'edupro' ),
-            __( 'Instant digital email delivery with personal message', 'edupro' ),
-            __( 'Valid for 12 months with no hidden fees', 'edupro' ),
-            __( 'Available in GBP £ and INR ₹ denominations', 'edupro' ),
+    $edupro_setting(
+        'giftcard_bullets',
+        implode(
+            "\n",
+            array(
+                __( 'Redeemable across 500+ accredited online courses', 'edupro' ),
+                __( 'Instant digital email delivery with personal message', 'edupro' ),
+                __( 'Valid for 12 months with no hidden fees', 'edupro' ),
+                __( 'Available in GBP £ and INR ₹ denominations', 'edupro' ),
+            )
         )
     )
 );
 $giftcard_bullets     = array_filter( array_map( 'trim', explode( "\n", (string) $giftcard_bullets_raw ) ) );
-$giftcard_value_label = $edupro_setting( 'giftcard_value_label', '£25 – £150' );
-$giftcard_cta_text    = $edupro_setting( 'giftcard_cta_text', __( 'Order Gift Card', 'edupro' ) );
-$giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
+$giftcard_value_label = $edupro_pb( 'giftcard_value_label', $edupro_setting( 'giftcard_value_label', '£25 – £150' ) );
+$giftcard_cta_text    = $edupro_pb( 'giftcard_cta_text', $edupro_setting( 'giftcard_cta_text', __( 'Order Gift Card', 'edupro' ) ) );
+$giftcard_cta_url     = $edupro_pb( 'giftcard_cta_url', $edupro_setting( 'giftcard_cta_url', $courses_url ) );
 ?>
 
 <main id="primary" class="site-main edupro-front-page">
@@ -164,7 +224,8 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
     <!-- =====================================================================
          1. HERO SECTION (Luminous Glassmorphism default / Dark Pro toggle)
          ===================================================================== -->
-    <section class="edupro-hero hero-section <?php echo $hero_is_glass ? 'edupro-hero--glass' : 'edupro-hero--dark'; ?>">
+    <?php if ( $hero_enabled ) : ?>
+    <section class="edupro-hero hero-section <?php echo $hero_is_glass ? 'edupro-hero--glass' : 'edupro-hero--dark'; ?>"<?php echo '' !== $hero_bg_image ? ' style="background-image:url(' . esc_url( $hero_bg_image ) . ');background-size:cover;background-position:center;"' : ''; ?>>
         <?php if ( $hero_is_glass ) : ?>
             <!-- Soft Ambient Mesh Blobs (confined to hero via overflow:hidden) -->
             <div class="edupro-ambient-blob edupro-ambient-blob--1" aria-hidden="true"></div>
@@ -212,7 +273,7 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                                 type="search"
                                 id="edupro-hero-search-input"
                                 name="s"
-                                placeholder="<?php esc_attr_e( 'Search 500+ courses (e.g., Phlebotomy, Functional Skills, Python)…', 'edupro' ); ?>"
+                                placeholder="<?php echo esc_attr( $hero_search_ph ); ?>"
                             >
                         </div>
                         <input type="hidden" name="post_type" value="lms_course">
@@ -253,39 +314,39 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
             <!-- Hero Right Glass Preview Card -->
             <div class="edupro-hero__visual">
                 <div class="edupro-hero__card edupro-glass-panel">
-                    <div class="edupro-hero__card-badge"><?php esc_html_e( '🔥 70% OFF Limited Offer', 'edupro' ); ?></div>
-                    <h3><?php esc_html_e( 'Start Your Certification Journey', 'edupro' ); ?></h3>
+                    <div class="edupro-hero__card-badge"><?php echo esc_html( $hero_card_badge ); ?></div>
+                    <h3><?php echo esc_html( $hero_card_heading ); ?></h3>
                     <ul class="edupro-hero__checklist">
-                        <li>✓ <?php esc_html_e( 'Instant access to HD video lessons & quizzes', 'edupro' ); ?></li>
-                        <li>✓ <?php esc_html_e( 'CPD Accredited & QLS Endorsed Certificates', 'edupro' ); ?></li>
-                        <li>✓ <?php esc_html_e( 'Pay securely in ₹ INR or £ GBP', 'edupro' ); ?></li>
-                        <li>✓ <?php esc_html_e( '30-Day 100% Money-Back Guarantee', 'edupro' ); ?></li>
+                        <?php foreach ( $hero_card_checklist as $hc_item ) : ?>
+                            <li>✓ <?php echo esc_html( $hc_item ); ?></li>
+                        <?php endforeach; ?>
                     </ul>
 
                     <!-- Compact Hero Mini Stats (2-Column Horizontal Row) -->
                     <div class="edupro-hero__card-stats">
                         <div class="edupro-hero__stat">
-                            <strong class="edupro-counter" data-target="<?php echo absint( $stat_students ); ?>" data-suffix="+">10,000+</strong>
-                            <span><?php esc_html_e( 'Active Students', 'edupro' ); ?></span>
+                            <strong><?php echo esc_html( $hero_card_s1_val ); ?></strong>
+                            <span><?php echo esc_html( $hero_card_s1_lbl ); ?></span>
                         </div>
                         <div class="edupro-hero__stat">
-                            <strong class="edupro-counter" data-target="<?php echo absint( $stat_courses ); ?>" data-suffix="+">500+</strong>
-                            <span><?php esc_html_e( 'Accredited Courses', 'edupro' ); ?></span>
+                            <strong><?php echo esc_html( $hero_card_s2_val ); ?></strong>
+                            <span><?php echo esc_html( $hero_card_s2_lbl ); ?></span>
                         </div>
                     </div>
 
                     <div class="edupro-hero__card-actions">
-                        <a href="<?php echo esc_url( $courses_url ); ?>" class="edupro-btn edupro-btn--primary btn-primary edupro-btn--full">
-                            <?php esc_html_e( 'Explore All Courses', 'edupro' ); ?>
+                        <a href="<?php echo esc_url( $hero_cta1_url ); ?>" class="edupro-btn edupro-btn--primary btn-primary edupro-btn--full">
+                            <?php echo esc_html( $hero_cta1_text ); ?>
                         </a>
-                        <a href="<?php echo esc_url( $register_url ); ?>" class="edupro-btn edupro-btn--outline btn-outline edupro-btn--full">
-                            <?php esc_html_e( 'Create Free Account', 'edupro' ); ?>
+                        <a href="<?php echo esc_url( $hero_cta2_url ); ?>" class="edupro-btn edupro-btn--outline btn-outline edupro-btn--full">
+                            <?php echo esc_html( $hero_cta2_text ); ?>
                         </a>
                     </div>
                 </div>
             </div>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          2. TRUSTED BRANDS CONTINUOUS AUTO-CAROUSEL
@@ -339,15 +400,16 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
     <!-- =====================================================================
          3. 3-COLUMN COLOR-CODED GLASS COURSE CATEGORIES GRID
          ===================================================================== -->
+    <?php if ( $categories_enabled ) : ?>
     <section class="edupro-section edupro-categories-section" id="categories">
         <div class="edupro-container container">
             <div class="edupro-section-header">
                 <div>
-                    <span class="edupro-section-eyebrow"><?php esc_html_e( 'Browse By Subject', 'edupro' ); ?></span>
-                    <h2 class="edupro-section-title"><?php esc_html_e( 'Explore Popular Course Categories', 'edupro' ); ?></h2>
+                    <span class="edupro-section-eyebrow"><?php echo esc_html( $edupro_pb( 'cat_eyebrow', __( 'Browse By Subject', 'edupro' ) ) ); ?></span>
+                    <h2 class="edupro-section-title"><?php echo esc_html( $edupro_pb( 'cat_heading', __( 'Explore Popular Course Categories', 'edupro' ) ) ); ?></h2>
                 </div>
                 <a href="<?php echo esc_url( $courses_url ); ?>" class="edupro-btn edupro-btn--primary btn-primary edupro-btn--pill">
-                    <?php esc_html_e( 'View All Categories →', 'edupro' ); ?>
+                    <?php echo esc_html( $edupro_pb( 'cat_btn_text', __( 'View All Categories →', 'edupro' ) ) ); ?>
                 </a>
             </div>
 
@@ -383,19 +445,21 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
             <?php endif; ?>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          4. FEATURED COURSES SECTION (4-Col Grid using template-parts/course-card.php)
          ===================================================================== -->
+    <?php if ( $courses_enabled ) : ?>
     <section class="edupro-section edupro-courses-section edupro-section--tinted" id="featured-courses">
         <div class="edupro-container container">
             <div class="edupro-section-header">
                 <div>
-                    <span class="edupro-section-eyebrow"><?php esc_html_e( 'Most Popular', 'edupro' ); ?></span>
-                    <h2 class="edupro-section-title"><?php esc_html_e( 'Featured Career-Ready Courses', 'edupro' ); ?></h2>
+                    <span class="edupro-section-eyebrow"><?php echo esc_html( $edupro_pb( 'courses_eyebrow', __( 'Most Popular', 'edupro' ) ) ); ?></span>
+                    <h2 class="edupro-section-title"><?php echo esc_html( $edupro_pb( 'courses_heading', __( 'Featured Career-Ready Courses', 'edupro' ) ) ); ?></h2>
                 </div>
                 <a href="<?php echo esc_url( $courses_url ); ?>" class="edupro-btn edupro-btn--primary btn-primary edupro-btn--pill">
-                    <?php esc_html_e( 'View All Courses →', 'edupro' ); ?>
+                    <?php echo esc_html( $edupro_pb( 'courses_btn_text', __( 'View All Courses →', 'edupro' ) ) ); ?>
                 </a>
             </div>
 
@@ -422,6 +486,7 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
             <?php endif; ?>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          5. SUCCESS STORIES / ALUMNI SPOTLIGHT (Dashboard-Controlled)
@@ -538,6 +603,7 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
     <!-- =====================================================================
          7. ANIMATED STATS COUNTER SECTION
          ===================================================================== -->
+    <?php if ( $stats_enabled ) : ?>
     <section class="edupro-stats-section" aria-label="<?php esc_attr_e( 'Platform Statistics', 'edupro' ); ?>">
         <div class="edupro-container container">
             <div class="edupro-stats-grid">
@@ -548,8 +614,8 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
                         </svg>
                     </div>
-                    <div class="edupro-stat-box__number edupro-counter" data-target="<?php echo absint( $stat_students ); ?>" data-suffix="+">10,000+</div>
-                    <div class="edupro-stat-box__label"><?php esc_html_e( 'Enrolled Students', 'edupro' ); ?></div>
+                    <div class="edupro-stat-box__number"><?php echo esc_html( $edupro_pb( 'stat1_val', number_format_i18n( $stat_students ) . '+' ) ); ?></div>
+                    <div class="edupro-stat-box__label"><?php echo esc_html( $edupro_pb( 'stat1_lbl', __( 'Enrolled Students', 'edupro' ) ) ); ?></div>
                 </div>
                 <div class="edupro-stat-box edupro-stat-card animate-on-scroll">
                     <div class="edupro-stat-box__icon edupro-stat-card__icon" aria-hidden="true">
@@ -558,8 +624,8 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                         </svg>
                     </div>
-                    <div class="edupro-stat-box__number edupro-counter" data-target="<?php echo absint( $stat_courses ); ?>" data-suffix="+">500+</div>
-                    <div class="edupro-stat-box__label"><?php esc_html_e( 'Expert-Led Courses', 'edupro' ); ?></div>
+                    <div class="edupro-stat-box__number"><?php echo esc_html( $edupro_pb( 'stat2_val', '99.5%' ) ); ?></div>
+                    <div class="edupro-stat-box__label"><?php echo esc_html( $edupro_pb( 'stat2_lbl', __( 'Verified Pass Rate', 'edupro' ) ) ); ?></div>
                 </div>
                 <div class="edupro-stat-box edupro-stat-card animate-on-scroll">
                     <div class="edupro-stat-box__icon edupro-stat-card__icon" aria-hidden="true">
@@ -570,8 +636,8 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                         </svg>
                     </div>
-                    <div class="edupro-stat-box__number edupro-counter" data-target="<?php echo absint( $stat_instructors ); ?>" data-suffix="+">50+</div>
-                    <div class="edupro-stat-box__label"><?php esc_html_e( 'Certified Instructors', 'edupro' ); ?></div>
+                    <div class="edupro-stat-box__number"><?php echo esc_html( $edupro_pb( 'stat3_val', '20+ Yrs' ) ); ?></div>
+                    <div class="edupro-stat-box__label"><?php echo esc_html( $edupro_pb( 'stat3_lbl', __( 'London Training Since 2005', 'edupro' ) ) ); ?></div>
                 </div>
                 <div class="edupro-stat-box edupro-stat-card animate-on-scroll">
                     <div class="edupro-stat-box__icon edupro-stat-card__icon" aria-hidden="true">
@@ -579,23 +645,25 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                         </svg>
                     </div>
-                    <div class="edupro-stat-box__number edupro-counter" data-target="4.9" data-decimals="1" data-suffix=" ★">4.9 ★</div>
-                    <div class="edupro-stat-box__label"><?php esc_html_e( 'Student Satisfaction Rating', 'edupro' ); ?></div>
+                    <div class="edupro-stat-box__number"><?php echo esc_html( $edupro_pb( 'stat4_val', '4.9 ★' ) ); ?></div>
+                    <div class="edupro-stat-box__label"><?php echo esc_html( $edupro_pb( 'stat4_lbl', __( 'Student Satisfaction Rating', 'edupro' ) ) ); ?></div>
                 </div>
             </div>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          8. "WHY CHOOSE US" SECTION (3 Feature Columns with Icons)
          ===================================================================== -->
+    <?php if ( $why_enabled ) : ?>
     <section class="edupro-section edupro-why-section">
         <div class="edupro-container container">
             <div class="edupro-section-header edupro-section-header--center">
-                <span class="edupro-section-eyebrow"><?php esc_html_e( 'Our Advantage', 'edupro' ); ?></span>
-                <h2 class="edupro-section-title"><?php esc_html_e( 'Why Learners Worldwide Choose Us', 'edupro' ); ?></h2>
+                <span class="edupro-section-eyebrow"><?php echo esc_html( $edupro_pb( 'why_eyebrow', __( 'Our Advantage', 'edupro' ) ) ); ?></span>
+                <h2 class="edupro-section-title"><?php echo esc_html( $edupro_pb( 'why_heading', __( 'Why Learners Worldwide Choose Us', 'edupro' ) ) ); ?></h2>
                 <p class="edupro-section-subtitle">
-                    <?php esc_html_e( 'Everything you need to gain real-world skills, earn recognized credentials, and stand out to employers.', 'edupro' ); ?>
+                    <?php echo esc_html( $edupro_pb( 'why_subtitle', __( 'Everything you need to gain real-world skills, earn recognized credentials, and stand out to employers.', 'edupro' ) ) ); ?>
                 </p>
             </div>
 
@@ -607,9 +675,9 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
                         </svg>
                     </div>
-                    <h3 class="edupro-feature-card__title"><?php esc_html_e( 'Accredited Certificates', 'edupro' ); ?></h3>
+                    <h3 class="edupro-feature-card__title"><?php echo esc_html( $edupro_pb( 'why1_title', __( 'Accredited Certificates', 'edupro' ) ) ); ?></h3>
                     <p class="edupro-feature-card__desc">
-                        <?php esc_html_e( 'Earn verifiable digital and printable certificates upon completion to showcase on LinkedIn, resumes, and job applications.', 'edupro' ); ?>
+                        <?php echo esc_html( $edupro_pb( 'why1_desc', __( 'Earn verifiable digital and printable certificates upon completion to showcase on LinkedIn, resumes, and job applications.', 'edupro' ) ) ); ?>
                     </p>
                 </div>
 
@@ -620,9 +688,9 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                         </svg>
                     </div>
-                    <h3 class="edupro-feature-card__title"><?php esc_html_e( 'Self-Paced HD Video Lessons', 'edupro' ); ?></h3>
+                    <h3 class="edupro-feature-card__title"><?php echo esc_html( $edupro_pb( 'why2_title', __( 'Hands-On Practical & E-Lessons', 'edupro' ) ) ); ?></h3>
                     <p class="edupro-feature-card__desc">
-                        <?php esc_html_e( 'Study on your own schedule with lifetime access to structured video tutorials, downloadable PDFs, and interactive quizzes.', 'edupro' ); ?>
+                        <?php echo esc_html( $edupro_pb( 'why2_desc', __( 'Combine dry lab mannequin training and supervised hospital live bloods placements with structured step-by-step online E-Lessons.', 'edupro' ) ) ); ?>
                     </p>
                 </div>
 
@@ -635,49 +703,94 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                         </svg>
                     </div>
-                    <h3 class="edupro-feature-card__title"><?php esc_html_e( 'Industry-Expert Mentors', 'edupro' ); ?></h3>
+                    <h3 class="edupro-feature-card__title"><?php echo esc_html( $edupro_pb( 'why3_title', __( 'NHS Practising Trainers', 'edupro' ) ) ); ?></h3>
                     <p class="edupro-feature-card__desc">
-                        <?php esc_html_e( 'Every curriculum is authored by vetted practitioners with real-world industry experience and dedicated tutor support.', 'edupro' ); ?>
+                        <?php echo esc_html( $edupro_pb( 'why3_desc', __( 'Every curriculum is delivered by vetted practitioners practising phlebotomy within the NHS daily with dedicated student guidance.', 'edupro' ) ) ); ?>
                     </p>
                 </div>
             </div>
         </div>
     </section>
+    <?php endif; ?>
+
+    <!-- =====================================================================
+         8B. 100% IRON-CLAD SATISFACTION GUARANTEE & ACCREDITATIONS BANNER
+         ===================================================================== -->
+    <?php if ( $guarantee_enabled ) :
+        $g_badge1_img = (string) $edupro_pb( 'badge1_image', file_exists( EDUPRO_DIR . '/assets/images/ukrlp-badge.png' ) ? EDUPRO_URI . '/assets/images/ukrlp-badge.png' : '' );
+        $g_badge1_lbl = (string) $edupro_pb( 'badge1_label', __( 'UKRLP Reg. No. 10029319', 'edupro' ) );
+        $g_badge2_img = (string) $edupro_pb( 'badge2_image', file_exists( EDUPRO_DIR . '/assets/images/skills-for-health-badge.png' ) ? EDUPRO_URI . '/assets/images/skills-for-health-badge.png' : '' );
+        $g_badge2_lbl = (string) $edupro_pb( 'badge2_label', __( 'Skills for Health NOS', 'edupro' ) );
+        ?>
+    <section class="edupro-section edupro-guarantee-section">
+        <div class="edupro-container container">
+            <div class="edupro-guarantee-banner edupro-glass-panel">
+                <div class="edupro-guarantee-banner__content">
+                    <span class="edupro-section-eyebrow"><?php echo esc_html( $edupro_pb( 'guarantee_eyebrow', __( 'An Industry First • 99.5% Pass Rate', 'edupro' ) ) ); ?></span>
+                    <h2 class="edupro-section-title"><?php echo esc_html( $edupro_pb( 'guarantee_heading', __( '100% Iron-Clad Satisfaction Guarantee', 'edupro' ) ) ); ?></h2>
+                    <p class="edupro-guarantee-banner__quote">
+                        <?php echo esc_html( $edupro_pb( 'guarantee_quote', __( '“If, by 12PM noon on the 1st day of training, you believe you’ve made a mistake & that you don’t belong here or are otherwise disappointed, FOR ANY REASON we’ll refund your fees in full — PLUS £25 in documented travel expenses.”', 'edupro' ) ) ); ?>
+                    </p>
+                    <p class="edupro-guarantee-banner__meta">
+                        <strong><?php echo esc_html( $edupro_pb( 'guarantee_meta', __( 'Kay Griffiths (Principal) & Dr. Shahbaz A. Cheema (Course Director) · 59A Greenford Avenue, London W7 1LL', 'edupro' ) ) ); ?></strong>
+                    </p>
+                </div>
+                <div class="edupro-guarantee-banner__badges">
+                    <?php if ( '' !== $g_badge1_img ) : ?>
+                        <div class="edupro-acc-card">
+                            <img src="<?php echo esc_url( $g_badge1_img ); ?>" alt="<?php echo esc_attr( $g_badge1_lbl ); ?>" width="150" height="96" loading="lazy" decoding="async">
+                            <span><?php echo esc_html( $g_badge1_lbl ); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ( '' !== $g_badge2_img ) : ?>
+                        <div class="edupro-acc-card">
+                            <img src="<?php echo esc_url( $g_badge2_img ); ?>" alt="<?php echo esc_attr( $g_badge2_lbl ); ?>" width="60" height="96" loading="lazy" decoding="async">
+                            <span><?php echo esc_html( $g_badge2_lbl ); ?></span>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          9. SPLIT GOOGLE REVIEWS SUMMARY CARD + CAROUSEL
          ===================================================================== -->
+    <?php if ( $reviews_enabled ) : ?>
     <section class="edupro-section edupro-reviews-section edupro-section--tinted" id="reviews">
         <div class="edupro-container container">
             <div class="edupro-section-header edupro-section-header--center">
-                <span class="edupro-section-eyebrow"><?php esc_html_e( 'Verified Student Feedback', 'edupro' ); ?></span>
-                <h2 class="edupro-section-title"><?php esc_html_e( 'What Our Students Say on Google', 'edupro' ); ?></h2>
+                <span class="edupro-section-eyebrow"><?php echo esc_html( $edupro_pb( 'reviews_eyebrow', __( 'Verified Graduate Testimonials', 'edupro' ) ) ); ?></span>
+                <h2 class="edupro-section-title"><?php echo esc_html( $edupro_pb( 'reviews_heading', __( 'What Our Phlebotomy Graduates Say', 'edupro' ) ) ); ?></h2>
                 <p class="edupro-section-subtitle">
-                    <?php esc_html_e( 'Join thousands of learners who transformed their careers with accredited online learning.', 'edupro' ); ?>
+                    <?php echo esc_html( $edupro_pb( 'reviews_subtitle', __( 'Real feedback from nurses, doctors, career changers, and newly certified NHS phlebotomists trained in London.', 'edupro' ) ) ); ?>
                 </p>
             </div>
 
             <?php
             if ( function_exists( 'edupro_render_google_reviews' ) ) {
-                echo edupro_render_google_reviews( 6 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                echo edupro_render_google_reviews( 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             } elseif ( function_exists( 'edupro_google_reviews_widget' ) ) {
                 echo edupro_google_reviews_widget(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             }
             ?>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- =====================================================================
          10. NEWSLETTER CTA SECTION
          ===================================================================== -->
+    <?php if ( $newsletter_enabled ) : ?>
     <section class="edupro-cta-section">
         <div class="edupro-container container">
             <div class="edupro-cta-box">
                 <div class="edupro-cta-box__content">
-                    <span class="edupro-cta-box__badge"><?php esc_html_e( 'Weekly Learning Digest', 'edupro' ); ?></span>
-                    <h2 class="edupro-cta-box__title"><?php esc_html_e( 'Get Exclusive Course Discounts & Free Career Guides', 'edupro' ); ?></h2>
+                    <span class="edupro-cta-box__badge"><?php echo esc_html( $edupro_pb( 'news_badge', __( 'Weekly Learning Digest', 'edupro' ) ) ); ?></span>
+                    <h2 class="edupro-cta-box__title"><?php echo esc_html( $edupro_pb( 'news_heading', __( 'Get Exclusive Course Discounts & Free Career Guides', 'edupro' ) ) ); ?></h2>
                     <p class="edupro-cta-box__desc">
-                        <?php esc_html_e( 'Subscribe to receive early access to new courses, seasonal flash offers, and free study resources straight to your inbox.', 'edupro' ); ?>
+                        <?php echo esc_html( $edupro_pb( 'news_desc', __( 'Subscribe to receive early access to new courses, seasonal flash offers, and free study resources straight to your inbox.', 'edupro' ) ) ); ?>
                     </p>
                 </div>
                 <form class="edupro-newsletter-form" id="edupro-newsletter-form" method="post" action="#edupro-newsletter-form">
@@ -693,14 +806,15 @@ $giftcard_cta_url     = $edupro_setting( 'giftcard_cta_url', $courses_url );
                             required
                         >
                         <button type="submit" class="edupro-btn edupro-btn--primary btn-primary edupro-btn--pill">
-                            <?php esc_html_e( 'Subscribe Free', 'edupro' ); ?>
+                            <?php echo esc_html( $edupro_pb( 'news_btn_text', __( 'Subscribe Free', 'edupro' ) ) ); ?>
                         </button>
                     </div>
-                    <p class="edupro-newsletter-note"><?php esc_html_e( 'No spam, ever. Unsubscribe anytime.', 'edupro' ); ?></p>
+                    <p class="edupro-newsletter-note"><?php echo esc_html( $edupro_pb( 'news_note', __( 'No spam, ever. Unsubscribe anytime.', 'edupro' ) ) ); ?></p>
                 </form>
             </div>
         </div>
     </section>
+    <?php endif; ?>
 
 </main>
 

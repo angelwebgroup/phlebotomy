@@ -146,34 +146,16 @@ foreach ( $edupro_supported_currencies as $curr_key => $curr_val ) {
                     <?php endif; ?>
                 </div>
                 <div class="edupro-announcement-bar__right">
-                    <div class="edupro-currency-switcher" role="group" aria-label="<?php esc_attr_e( 'Switch currency', 'edupro' ); ?>">
-                        <?php foreach ( $edupro_currency_items as $curr_item ) : ?>
-                            <?php
-                            $is_curr_active  = ( strtoupper( $edupro_active_currency ) === $curr_item['code'] );
-                            $curr_switch_url = add_query_arg( 'currency', $curr_item['code'] );
-                            ?>
-                            <a
-                                href="<?php echo esc_url( $curr_switch_url ); ?>"
-                                class="edupro-currency-btn <?php echo $is_curr_active ? 'is-active' : ''; ?>"
-                                data-currency-switch="<?php echo esc_attr( $curr_item['code'] ); ?>"
-                                aria-pressed="<?php echo $is_curr_active ? 'true' : 'false'; ?>"
-                                title="<?php echo esc_attr( sprintf( __( 'Display prices in %s', 'edupro' ), $curr_item['label'] ) ); ?>"
-                            >
-                                <?php echo esc_html( $curr_item['symbol'] . ' ' . $curr_item['code'] ); ?>
-                            </a>
-                        <?php endforeach; ?>
+                    <div class="edupro-currency-select-wrap edupro-currency-select-wrap--dark">
+                        <label for="edupro-header-currency-select" class="screen-reader-text"><?php esc_html_e( 'Select currency', 'edupro' ); ?></label>
+                        <select id="edupro-header-currency-select" class="edupro-currency-select" data-currency-switch="1" aria-label="<?php esc_attr_e( 'Select currency', 'edupro' ); ?>">
+                            <?php foreach ( $edupro_currency_items as $curr_item ) : ?>
+                                <option value="<?php echo esc_attr( $curr_item['code'] ); ?>" <?php selected( strtoupper( $edupro_active_currency ), $curr_item['code'] ); ?>>
+                                    <?php echo esc_html( $curr_item['symbol'] . ' ' . $curr_item['code'] ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-                    <button
-                        type="button"
-                        id="edupro-announcement-close"
-                        class="edupro-announcement-bar__close announcement-close"
-                        aria-label="<?php esc_attr_e( 'Dismiss announcement', 'edupro' ); ?>"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                    </button>
                 </div>
             </div>
         </div>
@@ -562,22 +544,15 @@ foreach ( $edupro_supported_currencies as $curr_key => $curr_val ) {
 
             <!-- Mobile Currency Switcher -->
             <div class="edupro-mobile-currency">
-                <span class="edupro-mobile-currency__label"><?php esc_html_e( 'Currency:', 'edupro' ); ?></span>
-                <div class="edupro-currency-switcher edupro-currency-switcher--mobile" role="group" aria-label="<?php esc_attr_e( 'Switch currency', 'edupro' ); ?>">
-                    <?php foreach ( $edupro_currency_items as $curr_item ) : ?>
-                        <?php
-                        $is_curr_active  = ( strtoupper( $edupro_active_currency ) === $curr_item['code'] );
-                        $curr_switch_url = add_query_arg( 'currency', $curr_item['code'] );
-                        ?>
-                        <a
-                            href="<?php echo esc_url( $curr_switch_url ); ?>"
-                            class="edupro-currency-btn <?php echo $is_curr_active ? 'is-active' : ''; ?>"
-                            data-currency-switch="<?php echo esc_attr( $curr_item['code'] ); ?>"
-                            aria-pressed="<?php echo $is_curr_active ? 'true' : 'false'; ?>"
-                        >
-                            <?php echo esc_html( $curr_item['symbol'] . ' ' . $curr_item['code'] ); ?>
-                        </a>
-                    <?php endforeach; ?>
+                <label for="edupro-mobile-currency-select" class="edupro-mobile-currency__label"><?php esc_html_e( 'Currency:', 'edupro' ); ?></label>
+                <div class="edupro-currency-select-wrap edupro-currency-select-wrap--light edupro-currency-select-wrap--mobile">
+                    <select id="edupro-mobile-currency-select" class="edupro-currency-select" data-currency-switch="1" aria-label="<?php esc_attr_e( 'Select currency', 'edupro' ); ?>">
+                        <?php foreach ( $edupro_currency_items as $curr_item ) : ?>
+                            <option value="<?php echo esc_attr( $curr_item['code'] ); ?>" <?php selected( strtoupper( $edupro_active_currency ), $curr_item['code'] ); ?>>
+                                <?php echo esc_html( $curr_item['symbol'] . ' ' . $curr_item['code'] ); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
             </div>
 

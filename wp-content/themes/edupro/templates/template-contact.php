@@ -22,6 +22,22 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
+$contact_page_id = (int) get_queried_object_id();
+
+$pb = function ( $key, $default = '' ) use ( $contact_page_id ) {
+	if ( $contact_page_id && function_exists( 'edupro_get_page_field' ) ) {
+		return edupro_get_page_field( $contact_page_id, $key, $default );
+	}
+	return $default;
+};
+
+$pb_on = function ( $key, $default = true ) use ( $contact_page_id ) {
+	if ( $contact_page_id && function_exists( 'edupro_is_page_section_enabled' ) ) {
+		return edupro_is_page_section_enabled( $contact_page_id, $key, $default );
+	}
+	return (bool) $default;
+};
+
 $get_setting = function ( $key, $default = '' ) {
 	if ( function_exists( 'edupro_get_site_setting' ) ) {
 		return (string) edupro_get_site_setting( $key, $default );
@@ -54,20 +70,20 @@ $prefill_phone     = $current_user ? (string) get_user_meta( $current_user->ID, 
 
 $contact_faqs = array(
 	array(
-		'q' => __( 'How quickly will an admissions advisor respond to my enquiry?', 'edupro' ),
-		'a' => __( 'Our admissions and student support team responds to email enquiries within 2–4 business hours, and WhatsApp or phone calls are typically answered within minutes during business hours.', 'edupro' ),
+		'q' => $pb( 'faq1_q', __( 'How quickly will an admissions advisor respond to my enquiry?', 'edupro' ) ),
+		'a' => $pb( 'faq1_a', __( 'Our admissions and student support team responds to email enquiries within 2–4 business hours, and WhatsApp or phone calls are typically answered within minutes during business hours.', 'edupro' ) ),
 	),
 	array(
-		'q' => __( 'Can I get guidance on choosing the right accredited course?', 'edupro' ),
-		'a' => __( 'Yes! Select "Course Enquiry" in the form above or start a WhatsApp chat with our advisors. Share your career goals and current qualifications, and we will recommend the best study pathway for you.', 'edupro' ),
+		'q' => $pb( 'faq2_q', __( 'Can I get guidance on choosing the right accredited course?', 'edupro' ) ),
+		'a' => $pb( 'faq2_a', __( 'Yes! Select "Course Enquiry" in the form above or start a WhatsApp chat with our advisors. Share your career goals and current qualifications, and we will recommend the best study pathway for you.', 'edupro' ) ),
 	),
 	array(
-		'q' => __( 'Do you offer corporate, NHS, or group training discounts?', 'edupro' ),
-		'a' => __( 'We provide tailored group pricing, dedicated account management, and progress reporting for teams of 5 or more learners. Choose "Corporate / Group Training" above with your team size and preferred courses.', 'edupro' ),
+		'q' => $pb( 'faq3_q', __( 'Do you offer corporate, NHS, or group training discounts?', 'edupro' ) ),
+		'a' => $pb( 'faq3_a', __( 'We provide tailored group pricing, dedicated account management, and progress reporting for teams of 5 or more learners. Choose "Corporate / Group Training" above with your team size and preferred courses.', 'edupro' ) ),
 	),
 	array(
-		'q' => __( 'How do I verify a certificate or get help with an existing enrolment?', 'edupro' ),
-		'a' => __( 'Enrolled students can download verified certificates and receipts directly from their Student Dashboard. For order or certificate verification assistance, include your Order ID or Certificate ID in your message.', 'edupro' ),
+		'q' => $pb( 'faq4_q', __( 'How do I verify a certificate or get help with an existing enrolment?', 'edupro' ) ),
+		'a' => $pb( 'faq4_a', __( 'Enrolled students can download verified certificates and receipts directly from their Student Dashboard. For order or certificate verification assistance, include your Order ID or Certificate ID in your message.', 'edupro' ) ),
 	),
 );
 ?>
@@ -77,6 +93,7 @@ $contact_faqs = array(
 	<!-- =================================================================== -->
 	<!-- 1. LUMINOUS GLASSMORPHISM HERO                                      -->
 	<!-- =================================================================== -->
+	<?php if ( $pb_on( 'show_hero', true ) ) : ?>
 	<section class="edupro-page-hero edupro-page-hero--glass">
 		<div class="edupro-container">
 			<?php if ( function_exists( 'edupro_get_breadcrumb' ) ) : ?>
@@ -84,16 +101,10 @@ $contact_faqs = array(
 			<?php endif; ?>
 
 			<div class="edupro-page-hero__content">
-				<span class="edupro-section-eyebrow"><?php esc_html_e( "We're Here To Help", 'edupro' ); ?></span>
-				<h1 class="edupro-page-hero__title"><?php esc_html_e( 'Get in Touch With Our Team', 'edupro' ); ?></h1>
+				<span class="edupro-section-eyebrow"><?php echo esc_html( $pb( 'hero_eyebrow', __( "We're Here To Help", 'edupro' ) ) ); ?></span>
+				<h1 class="edupro-page-hero__title"><?php echo esc_html( $pb( 'hero_title', __( 'Get in Touch With Our Team', 'edupro' ) ) ); ?></h1>
 				<p class="edupro-page-hero__subtitle">
-					<?php
-					printf(
-						/* translators: %s: site name */
-						esc_html__( 'Have questions about courses, accreditation, payments, or corporate training at %s? Our dedicated advisors are ready to assist you.', 'edupro' ),
-						esc_html( $site_name )
-					);
-					?>
+					<?php echo esc_html( $pb( 'hero_subtitle', sprintf( __( 'Have questions about courses, accreditation, payments, or corporate training at %s? Our dedicated advisors are ready to assist you.', 'edupro' ), $site_name ) ) ); ?>
 				</p>
 
 				<?php if ( $phone_primary || $whatsapp_url || $email_support ) : ?>
@@ -123,10 +134,12 @@ $contact_faqs = array(
 			</div>
 		</div>
 	</section>
+	<?php endif; ?>
 
 	<!-- =================================================================== -->
 	<!-- 2. MAIN 2-COLUMN GLASS CONTACT FORM & SIDEBAR                       -->
 	<!-- =================================================================== -->
+	<?php if ( $pb_on( 'show_form', true ) ) : ?>
 	<section class="edupro-section edupro-contact-main-section">
 		<div class="edupro-container">
 			<div class="edupro-contact-page-grid">
@@ -134,8 +147,8 @@ $contact_faqs = array(
 				<!-- Left: AJAX Contact Form -->
 				<div class="edupro-contact-form-card edupro-glass-panel">
 					<div class="edupro-contact-form-card__head">
-						<h2><?php esc_html_e( 'Send Us a Message', 'edupro' ); ?></h2>
-						<p><?php esc_html_e( 'Fill in the form below and one of our course advisors will get back to you promptly.', 'edupro' ); ?></p>
+						<h2><?php echo esc_html( $pb( 'form_heading', __( 'Send Us a Message', 'edupro' ) ) ); ?></h2>
+						<p><?php echo esc_html( $pb( 'form_subtitle', __( 'Fill in the form below and one of our course advisors will get back to you promptly.', 'edupro' ) ) ); ?></p>
 					</div>
 
 					<form id="edupro-contact-form" class="edupro-contact-form" method="post" novalidate data-edupro-inline-bound="1">
@@ -298,16 +311,17 @@ $contact_faqs = array(
 			</div>
 		</div>
 	</section>
+	<?php endif; ?>
 
 	<!-- =================================================================== -->
 	<!-- 3. INTERACTIVE GOOGLE MAP SECTION                                   -->
 	<!-- =================================================================== -->
-	<?php if ( ! empty( $map_html ) ) : ?>
+	<?php if ( $pb_on( 'show_map', true ) && ! empty( $map_html ) ) : ?>
 		<section class="edupro-section edupro-contact-map-section">
 			<div class="edupro-container">
 				<div class="edupro-section-header edupro-section-header--center">
-					<span class="edupro-section-eyebrow"><?php esc_html_e( 'Find Us', 'edupro' ); ?></span>
-					<h2><?php esc_html_e( 'Visit Our Location', 'edupro' ); ?></h2>
+					<span class="edupro-section-eyebrow"><?php echo esc_html( $pb( 'map_eyebrow', __( 'Find Us', 'edupro' ) ) ); ?></span>
+					<h2><?php echo esc_html( $pb( 'map_heading', __( 'Visit Our Location', 'edupro' ) ) ); ?></h2>
 				</div>
 				<div class="edupro-contact-map-card edupro-glass-panel">
 					<?php echo $map_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -319,12 +333,13 @@ $contact_faqs = array(
 	<!-- =================================================================== -->
 	<!-- 4. ADMISSIONS & SUPPORT FAQS ACCORDION                              -->
 	<!-- =================================================================== -->
+	<?php if ( $pb_on( 'show_faqs', true ) ) : ?>
 	<section class="edupro-section edupro-contact-faq-section">
 		<div class="edupro-container">
 			<div class="edupro-section-header edupro-section-header--center">
-				<span class="edupro-section-eyebrow"><?php esc_html_e( 'Quick Answers', 'edupro' ); ?></span>
-				<h2><?php esc_html_e( 'Admissions & Support FAQs', 'edupro' ); ?></h2>
-				<p><?php esc_html_e( 'Find immediate answers to our most commonly asked questions.', 'edupro' ); ?></p>
+				<span class="edupro-section-eyebrow"><?php echo esc_html( $pb( 'faq_eyebrow', __( 'Quick Answers', 'edupro' ) ) ); ?></span>
+				<h2><?php echo esc_html( $pb( 'faq_heading', __( 'Admissions & Support FAQs', 'edupro' ) ) ); ?></h2>
+				<p><?php echo esc_html( $pb( 'faq_subtitle', __( 'Find immediate answers to our most commonly asked questions.', 'edupro' ) ) ); ?></p>
 			</div>
 
 			<div class="edupro-faq-list edupro-contact-faq-list">
@@ -343,6 +358,7 @@ $contact_faqs = array(
 			</div>
 		</div>
 	</section>
+	<?php endif; ?>
 
 </main>
 

@@ -62,48 +62,51 @@ function edupro_extract_google_place_id( $input ) {
  * @return array
  */
 function edupro_get_default_manual_reviews() {
+	if ( function_exists( 'edupro_get_maxis_healthcare_testimonials' ) ) {
+		return edupro_get_maxis_healthcare_testimonials();
+	}
 	return array(
 		array(
-			'name'   => 'Aarav Sharma',
+			'name'   => 'Joanna',
 			'rating' => 5,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-5 days' ) ),
+			'date'   => 'Verified Graduate',
 			'photo'  => '',
-			'text'   => 'This academy completely transformed my career. The structured curriculum, hands-on projects, and crystal-clear explanations helped me land a senior developer role within two months of completing the course.',
+			'text'   => 'I would like to say a big thank you for a fantastic training. It was very informative, very well presented, plus enjoyable. I have learned so much from your training that will assist me in my workplace. I came away from the training so confident and it really does help when working with patients. I could clearly see that Gwen was passionate about the subject and it reflected in the quality of teaching.',
 		),
 		array(
-			'name'   => 'Priya Nair',
+			'name'   => 'Theresa Chesworth',
 			'rating' => 5,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-12 days' ) ),
+			'date'   => 'Nov 10, 2016',
 			'photo'  => '',
-			'text'   => 'Best online learning experience I have had! The video player is fast, lessons are concise yet thorough, and the downloadable certificate added real credibility to my LinkedIn profile.',
+			'text'   => 'I wanted to thank you for the live bloods session day. The phlebotomist who you arranged for me was absolutely amazing — she made it all appear so easy. Although I am a registered nurse, I was never confident in taking blood as much as I am now after going through this amazing training. Many thanks for all your help and support.',
 		),
 		array(
-			'name'   => 'Rohan Verma',
+			'name'   => 'Sarah Forrester',
 			'rating' => 5,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-3 weeks' ) ),
+			'date'   => 'Dec 4, 2014',
 			'photo'  => '',
-			'text'   => 'Worth every single penny. The instructors genuinely care about student outcomes and break down complex topics into easy-to-follow steps. Highly recommend these courses to anyone upskilling.',
+			'text'   => 'Today was an absolutely fantastic experience — at the end of the session I did not want to leave. Yasmin made me feel very confident and relaxed and I now feel 100% more prepared to put my skills into action. She explained everything really clearly incorporating both the theory and practical aspects of blood taking.',
 		),
 		array(
-			'name'   => 'Sneha Patel',
-			'rating' => 4,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-1 month' ) ),
+			'name'   => 'Dr Parwiz Daud',
+			'rating' => 5,
+			'date'   => 'Verified Graduate',
 			'photo'  => '',
-			'text'   => 'Very well organized courses and an intuitive student dashboard. Tracking my progress across multiple courses is effortless and the lifetime access is a huge bonus.',
+			'text'   => 'I am very pleased to have my phlebotomy training with Maxis Healthcare. It was really great! I had my first live blood session with Yasmine. She is superb and a brilliant trainer! I learnt so many things from her and she really made me feel confident while taking blood.',
 		),
 		array(
-			'name'   => 'Vikram Desai',
+			'name'   => 'Pamela Furphy',
 			'rating' => 5,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-6 weeks' ) ),
+			'date'   => 'Verified Graduate',
 			'photo'  => '',
-			'text'   => 'I enrolled in three certification courses and loved every one of them. Real-world case studies, responsive support, and smooth checkout made the entire journey seamless.',
+			'text'   => 'Thank you so much for organizing the live blood sessions for me to attend at hospital. The practical element of the Live Bloods session was excellent and Yasmina was without a doubt one of the best instructors I have ever had — calm, competent, and encouraging. With my hand on my heart I would recommend the course to anyone interested in phlebotomy.',
 		),
 		array(
-			'name'   => 'Ananya Iyer',
+			'name'   => 'Victor Hugo',
 			'rating' => 5,
-			'date'   => date_i18n( 'M j, Y', strtotime( '-2 months' ) ),
+			'date'   => 'Verified Phlebotomist',
 			'photo'  => '',
-			'text'   => 'Practical, up-to-date content with zero fluff. I was able to apply the digital marketing strategies immediately at my job and saw measurable results in the first week.',
+			'text'   => 'Thank you so much for your help and training in the Phlebotomy Course. The knowledge I acquired from your training course has allowed me to get a job, and now I feel happy because I can be a useful person for society. Keep on being so professional, humble and nice persons all at the same time!',
 		),
 	);
 }

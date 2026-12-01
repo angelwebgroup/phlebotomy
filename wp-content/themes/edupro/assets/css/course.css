@@ -2612,3 +2612,151 @@
         padding: 16px;
     }
 }
+
+/* ============================================================================
+ * 13. v1.6.0 CLASSROOM TRAINING DATES, VENUE & PART TWO CLINICAL PLACEMENT
+ * ========================================================================= */
+
+.edupro-badge.badge-location {
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.edupro-course-dates__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.edupro-dates-selected-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(190, 18, 60, 0.1);
+    color: var(--ep-primary);
+    font-size: 0.82rem;
+    font-weight: 700;
+    border: 1px solid rgba(190, 18, 60, 0.22);
+    white-space: nowrap;
+}
+
+.edupro-dates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 10px;
+}
+
+.edupro-date-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--ep-border);
+    background: #ffffff;
+    color: var(--ep-text-dark);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.edupro-date-chip svg {
+    flex-shrink: 0;
+    color: var(--ep-primary);
+}
+
+.edupro-date-chip:hover {
+    border-color: var(--ep-primary);
+    background: #fff5f7;
+    transform: translateY(-1px);
+}
+
+.edupro-date-chip.is-selected {
+    background: linear-gradient(135deg, var(--ep-primary) 0%, var(--ep-primary-bright) 100%);
+    border-color: var(--ep-primary);
+    color: #ffffff;
+    box-shadow: 0 6px 16px -4px rgba(190, 18, 60, 0.35);
+}
+
+.edupro-date-chip.is-selected svg {
+    color: #ffffff;
+}
+
+.edupro-dates-note {
+    margin: 14px 0 0;
+    font-size: 0.84rem;
+    color: var(--ep-text-medium);
+    line-height: 1.55;
+}
+
+.edupro-course-logistics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.edupro-course-part2-box,
+.edupro-course-venue-box {
+    margin-bottom: 0 !important;
+}
+
+.edupro-course-part2-box {
+    border-left: 4px solid #047857 !important;
+}
+
+.edupro-course-venue-box {
+    border-left: 4px solid var(--ep-primary) !important;
+}
+
+.edupro-sidebar-date-picker {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.edupro-sidebar-date-picker__label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ep-text-dark);
+    margin-bottom: 7px;
+}
+
+.edupro-sidebar-date-select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ep-text-dark);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.edupro-sidebar-date-select:focus {
+    outline: none;
+    border-color: var(--ep-primary);
+}
+
+@media (max-width: 768px) {
+    .edupro-course-logistics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .edupro-dates-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

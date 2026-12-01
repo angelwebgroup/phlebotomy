@@ -1,0 +1,120 @@
+<?php
+/**
+ * Courses Archive Template — Eligibility Checker, Clean Course Cards,
+ * Part 1 + Part 2 Clinical Pathway & Quick PayPal Extra Payment Box.
+ *
+ * @package MaxisClinic
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+get_header();
+$courses  = mc_get_courses_list();
+$book_url = mc_get_page_url( 'book-your-clinic-slot' );
+?>
+<section class="mc-contact-hero" style="text-align:center;">
+	<div class="mc-container" style="max-width:780px;">
+		<span class="mc-section-kicker">In-Clinic London Training · 59A Greenford Ave, W7 1LL</span>
+		<h1 style="margin-bottom:10px;">Our Phlebotomy Training Courses</h1>
+		<p style="color:#475569;margin:0;">Select the pathway suited to your credentials and reserve your clinic date &amp; custom time slot online.</p>
+	</div>
+</section>
+
+<section class="mc-section mc-section-surface">
+	<div class="mc-container">
+		<!-- Check Your Eligibility Tool -->
+		<div class="mc-elig-card">
+			<div class="mc-elig-head">
+				<div>
+					<span class="mc-section-kicker" style="margin-bottom:2px;">Check Your Eligibility</span>
+					<h2 style="font-size:20px;margin:0;">Which Phlebotomy Course Matches Your Background?</h2>
+				</div>
+				<form class="mc-elig-form" data-med-id="<?php echo esc_attr( (string) ( $courses[0]['id'] ?? 0 ) ); ?>" data-nonmed-id="<?php echo esc_attr( (string) ( $courses[1]['id'] ?? 0 ) ); ?>">
+					<select class="mc-elig-select" aria-label="Select Qualification">
+						<option value="">Select your qualification / background...</option>
+						<option value="medical">Doctor / Junior Doctor / Overseas Medical Graduate</option>
+						<option value="medical">Registered Nurse / Midwife / Dental Nurse</option>
+						<option value="medical">Paramedic / HCA / GP Surgery Staff</option>
+						<option value="medical">Pharmacist / Biomedical / Lab Technician</option>
+						<option value="nonmedical">Complete Beginner (Zero Medical Experience)</option>
+						<option value="nonmedical">Career Changer / Non-Medical Background</option>
+					</select>
+					<button type="submit" class="mc-btn mc-btn-primary mc-btn-sm">Check &rarr;</button>
+				</form>
+			</div>
+			<div class="mc-elig-result" hidden></div>
+		</div>
+
+		<!-- Course Cards -->
+		<div class="mc-featured-courses-grid">
+			<?php foreach ( $courses as $idx => $c ) : ?>
+				<article class="mc-fc-card">
+					<div class="mc-fc-cover<?php echo 1 === $idx ? ' is-teal' : ''; ?>">
+						<div class="mc-fc-cover-top">
+							<span class="mc-bestseller-badge">BESTSELLER</span>
+							<span class="mc-london-pill">LONDON W7 1LL</span>
+						</div>
+						<h3><?php echo esc_html( $c['title'] ); ?></h3>
+						<div class="mc-fc-cover-foot">
+							<span>NHS-Accepted Certificate of Competence</span>
+							<strong>Maxis Healthcare</strong>
+						</div>
+					</div>
+					<div class="mc-fc-body">
+						<div class="mc-fc-meta-row">
+							<span class="mc-fc-cat"><?php echo esc_html( $c['badge'] ?: 'PHLEBOTOMY TRAINING' ); ?></span>
+							<span class="mc-fc-dur">🕒 1 Full Day + Live Bloods</span>
+						</div>
+						<h4><a href="<?php echo esc_url( $c['permalink'] ); ?>"><?php echo esc_html( $c['short_title'] ); ?></a></h4>
+						<p class="mc-fc-excerpt"><?php echo esc_html( $c['excerpt'] ); ?></p>
+						<div class="mc-fc-rating-row">
+							<div><strong>5.0</strong> <span class="mc-stars">★★★★★</span></div>
+							<span style="color:#005EB8;font-weight:600;">Max 10 / Session</span>
+						</div>
+						<div class="mc-fc-footer">
+							<div class="mc-fc-price">
+								£<?php echo esc_html( number_format( (float) $c['price'], 2 ) ); ?>
+								<small>Part One Clinic Fee</small>
+							</div>
+							<div style="display:flex;gap:8px;">
+								<a href="<?php echo esc_url( $c['permalink'] ); ?>" class="mc-btn mc-btn-ghost mc-btn-sm">Details</a>
+								<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-open-booking="1" data-course-id="<?php echo esc_attr( (string) $c['id'] ); ?>">Reserve Your Seat &rarr;</button>
+							</div>
+						</div>
+					</div>
+				</article>
+			<?php endforeach; ?>
+		</div>
+
+		<!-- Clean Part 1 + Part 2 Clinical Structure -->
+		<div class="mc-part-grid" style="margin-top:34px;">
+			<div class="mc-info-box" style="margin:0;">
+				<span class="mc-section-kicker">Part 1 · London W7 1LL Clinic</span>
+				<h2 style="font-size:22px;margin-bottom:8px;">1-Day Intensive Theory + Dry Lab Practice</h2>
+				<p style="font-size:14.5px;color:#334155;margin:0;">
+					Under the instruction of daily NHS phlebotomists, master NHS venepuncture standards, patient identification, vein selection, order of draw, infection control, and hands-on blood collection on clinical mannequins. You receive a <strong>Certificate of Attendance</strong> at the end of Day 1.
+				</p>
+			</div>
+			<div class="mc-info-box" style="margin:0;background:#EBF4FC;border-color:#D3E6F8;">
+				<span class="mc-section-kicker">Part 2 · NHS Hospital / Clinic Placement</span>
+				<h2 style="font-size:22px;margin-bottom:8px;color:#003087;">Supervised Live Bloods With Real Patients (1–2 Sessions)</h2>
+				<p style="font-size:14.5px;color:#1E293B;margin:0;">
+					Progress to supervised practical live blood draws on real patients in a genuine medical facility or outpatient clinic. Upon demonstrating safe competence, you are awarded your NHS-accepted <strong>Certificate of Competence</strong> (Skills for Health NOS).
+				</p>
+			</div>
+		</div>
+
+		<!-- Extra / Balance PayPal Payment Note -->
+		<div class="mc-info-box" style="margin-top:24px;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+			<div>
+				<strong style="display:block;font-size:16px;color:#003087;">Need to Make an Extra or Balance Payment via PayPal?</strong>
+				<span style="font-size:14px;color:#64748B;">Use our verified PayPal payment links for deposits, Part Two placements, or remaining course fees.</span>
+			</div>
+			<div style="display:flex;gap:10px;flex-wrap:wrap;">
+				<a href="<?php echo esc_url( mc_get_page_url( 'paypal-payments' ) ); ?>" class="mc-btn mc-btn-paypal mc-btn-sm">PayPal Payment Links &rarr;</a>
+				<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-sm">Book Your Clinic Slot</a>
+			</div>
+		</div>
+	</div>
+</section>
+<?php get_footer(); ?>

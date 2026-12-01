@@ -26,27 +26,21 @@ defined( 'ABSPATH' ) || exit;
 function edupro_get_default_trusted_brands() {
     return array(
         array(
-            'name'        => 'Pearson',
-            'sublabel'    => 'Accredited Partner',
-            'badge_color' => '#005a70',
+            'name'        => 'NHS',
+            'sublabel'    => 'Accepted Training',
+            'badge_color' => '#005eb8',
             'logo_url'    => '',
         ),
         array(
-            'name'        => 'edexcel',
-            'sublabel'    => 'Approved Centre',
-            'badge_color' => '#0f172a',
+            'name'        => 'UKRLP',
+            'sublabel'    => 'Reg. No. 10029319',
+            'badge_color' => '#1e3a8a',
             'logo_url'    => '',
         ),
         array(
-            'name'        => 'QUALITY LICENCE',
-            'sublabel'    => 'SCHEME ENDORSED',
-            'badge_color' => '#be123c',
-            'logo_url'    => '',
-        ),
-        array(
-            'name'        => 'RoSPA',
-            'sublabel'    => 'Member',
-            'badge_color' => '#1d4ed8',
+            'name'        => 'Skills for Health',
+            'sublabel'    => 'National Standards',
+            'badge_color' => '#6d28d9',
             'logo_url'    => '',
         ),
         array(
@@ -56,21 +50,27 @@ function edupro_get_default_trusted_brands() {
             'logo_url'    => '',
         ),
         array(
-            'name'        => 'NCFE',
-            'sublabel'    => 'CACHE Endorsed',
-            'badge_color' => '#6d28d9',
+            'name'        => 'Live Bloods',
+            'sublabel'    => 'Hospital Placements',
+            'badge_color' => '#be123c',
             'logo_url'    => '',
         ),
         array(
-            'name'        => 'IOSH',
-            'sublabel'    => 'Approved',
+            'name'        => '99.5% Pass Rate',
+            'sublabel'    => 'Verified Outcomes',
+            'badge_color' => '#0f766e',
+            'logo_url'    => '',
+        ),
+        array(
+            'name'        => 'Est. 2005',
+            'sublabel'    => 'London W7 1LL',
+            'badge_color' => '#0f172a',
+            'logo_url'    => '',
+        ),
+        array(
+            'name'        => 'Iron-Clad',
+            'sublabel'    => '100% Guarantee',
             'badge_color' => '#b45309',
-            'logo_url'    => '',
-        ),
-        array(
-            'name'        => 'NHS',
-            'sublabel'    => 'Accepted Training',
-            'badge_color' => '#005eb8',
             'logo_url'    => '',
         ),
     );
@@ -107,6 +107,8 @@ function edupro_get_site_settings_defaults() {
         'whatsapp_number'              => '',
         'whatsapp_message'             => __( 'Hello! I would like to learn more about your courses.', 'edupro' ),
         'whatsapp_floating_enabled'    => '1',
+        'phone_floating_enabled'       => '0',
+        'scroll_top_enabled'           => '1',
         'email_support'                => (string) get_option( 'admin_email', '' ),
         'email_sales'                  => '',
         'business_hours'               => __( 'Mon – Sat: 9:00 AM – 7:00 PM', 'edupro' ),
@@ -596,6 +598,8 @@ function edupro_handle_save_site_settings() {
         'whatsapp_number'              => isset( $raw['whatsapp_number'] ) ? sanitize_text_field( $raw['whatsapp_number'] ) : '',
         'whatsapp_message'             => isset( $raw['whatsapp_message'] ) ? sanitize_textarea_field( $raw['whatsapp_message'] ) : '',
         'whatsapp_floating_enabled'    => ! empty( $raw['whatsapp_floating_enabled'] ) ? '1' : '0',
+        'phone_floating_enabled'       => ! empty( $raw['phone_floating_enabled'] ) ? '1' : '0',
+        'scroll_top_enabled'           => ! empty( $raw['scroll_top_enabled'] ) ? '1' : '0',
         'email_support'                => isset( $raw['email_support'] ) ? sanitize_email( $raw['email_support'] ) : '',
         'email_sales'                  => isset( $raw['email_sales'] ) ? sanitize_email( $raw['email_sales'] ) : '',
         'business_hours'               => isset( $raw['business_hours'] ) ? sanitize_text_field( $raw['business_hours'] ) : '',
@@ -948,12 +952,22 @@ function edupro_render_site_settings_page() {
                             </td>
                         </tr>
                         <tr>
-                            <th scope="row"><?php esc_html_e( 'Floating WhatsApp & Call Widget', 'edupro' ); ?></th>
+                            <th scope="row"><?php esc_html_e( 'Floating Buttons Visibility (Right Side)', 'edupro' ); ?></th>
                             <td>
-                                <label class="edupro-ws-toggle">
-                                    <input type="checkbox" name="edupro_site_settings[whatsapp_floating_enabled]" value="1" <?php checked( $settings['whatsapp_floating_enabled'], '1' ); ?> />
-                                    <span><?php esc_html_e( 'Display floating WhatsApp & Call quick-contact buttons on the website', 'edupro' ); ?></span>
-                                </label>
+                                <div style="display:flex;flex-direction:column;gap:10px;">
+                                    <label class="edupro-ws-toggle">
+                                        <input type="checkbox" name="edupro_site_settings[whatsapp_floating_enabled]" value="1" <?php checked( $settings['whatsapp_floating_enabled'], '1' ); ?> />
+                                        <span><?php esc_html_e( 'Show Floating WhatsApp Button (bottom-right)', 'edupro' ); ?></span>
+                                    </label>
+                                    <label class="edupro-ws-toggle">
+                                        <input type="checkbox" name="edupro_site_settings[phone_floating_enabled]" value="1" <?php checked( $settings['phone_floating_enabled'], '1' ); ?> />
+                                        <span><?php esc_html_e( 'Show Floating Phone Call Button (bottom-right)', 'edupro' ); ?></span>
+                                    </label>
+                                    <label class="edupro-ws-toggle">
+                                        <input type="checkbox" name="edupro_site_settings[scroll_top_enabled]" value="1" <?php checked( $settings['scroll_top_enabled'], '1' ); ?> />
+                                        <span><?php esc_html_e( 'Show Floating Back-to-Top / Scroll-to-Top Button (bottom-right)', 'edupro' ); ?></span>
+                                    </label>
+                                </div>
                             </td>
                         </tr>
                     </table>

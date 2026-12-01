@@ -74,10 +74,88 @@ function edupro_sanitize_currency_code( $code ) {
  * @return string
  */
 function edupro_get_default_currency() {
-	$option    = get_option( 'edupro_default_currency', 'INR' );
+	$option    = get_option( 'edupro_default_currency', 'GBP' );
 	$validated = edupro_sanitize_currency_code( $option );
 
-	return $validated ? $validated : 'INR';
+	return $validated ? $validated : 'GBP';
+}
+
+/**
+ * Detect visitor's 2-letter ISO country code from standard CDN/proxy/GeoIP server headers
+ * (Cloudflare / Hostinger CDN, LiteSpeed, CloudFront, Fastly, Nginx GeoIP).
+ * Zero external HTTP requests — zero impact on Core Web Vitals.
+ *
+ * @return string Uppercase 2-letter ISO country code (e.g. 'GB', 'IN', 'US'), or empty string.
+ */
+function edupro_detect_visitor_country_code() {
+	$header_keys = array(
+		'HTTP_CF_IPCOUNTRY',
+		'HTTP_X_COUNTRY_CODE',
+		'HTTP_GEOIP_COUNTRY_CODE',
+		'GEOIP_COUNTRY_CODE',
+		'HTTP_CLOUDFRONT_VIEWER_COUNTRY',
+		'HTTP_X_VERCEL_IP_COUNTRY',
+		'HTTP_X_APPENGINE_COUNTRY',
+	);
+
+	foreach ( $header_keys as $key ) {
+		if ( ! empty( $_SERVER[ $key ] ) ) {
+			$code = strtoupper( trim( sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ) ) );
+			if ( 2 === strlen( $code ) && ctype_alpha( $code ) && ! in_array( $code, array( 'XX', 'T1' ), true ) ) {
+				return $code;
+			}
+		}
+	}
+
+	return '';
+}
+
+/**
+ * Map a 2-letter ISO country code to a supported currency ('GBP', 'INR', 'USD').
+ *
+ * @param string $country_code 2-letter ISO country code.
+ * @return string Supported currency code, or empty string if unmapped.
+ */
+function edupro_get_currency_for_country( $country_code ) {
+	$country = strtoupper( trim( (string) $country_code ) );
+	if ( '' === $country ) {
+		return '';
+	}
+
+	$gbp_countries = apply_filters( 'edupro_gbp_countries', array( 'GB', 'UK', 'GG', 'JE', 'IM' ) );
+	$inr_countries = apply_filters( 'edupro_inr_countries', array( 'IN' ) );
+
+	if ( in_array( $country, $inr_countries, true ) ) {
+		return 'INR';
+	}
+	if ( in_array( $country, $gbp_countries, true ) ) {
+		return 'GBP';
+	}
+
+	// All other detected international countries default to USD ($), filterable if site prefers GBP.
+	return edupro_sanitize_currency_code( apply_filters( 'edupro_international_default_currency', 'USD', $country ) );
+}
+
+/**
+ * Whether the frontend should run lightweight client-side timezone fallback detection
+ * (only when visitor has no saved cookie, no explicit ?currency= param, and no server GeoIP header).
+ *
+ * @return bool
+ */
+function edupro_should_client_autodetect_currency() {
+	if ( is_admin() ) {
+		return false;
+	}
+	if ( isset( $_GET['currency'] ) && '' !== edupro_sanitize_currency_code( wp_unslash( $_GET['currency'] ) ) ) {
+		return false;
+	}
+	if ( isset( $_COOKIE['edupro_currency'] ) && '' !== edupro_sanitize_currency_code( wp_unslash( $_COOKIE['edupro_currency'] ) ) ) {
+		return false;
+	}
+	if ( '' !== edupro_detect_visitor_country_code() ) {
+		return false;
+	}
+	return (bool) apply_filters( 'edupro_enable_geo_currency_autodetect', true );
 }
 
 /**
@@ -86,8 +164,9 @@ function edupro_get_default_currency() {
  * Priority:
  * 1. Explicit in-request override (after AJAX switch or query param capture)
  * 2. `?currency=CODE` query parameter
- * 3. `edupro_currency` browser cookie
- * 4. Site default option `edupro_default_currency`
+ * 3. `edupro_currency` browser cookie (manual user choice)
+ * 4. Automatic visitor country/location detection (CDN/GeoIP server headers)
+ * 5. Site default option `edupro_default_currency`
  *
  * @param string|null $override Optional internal override setter (not for general callers).
  * @return string Active ISO 4217 currency code ('INR', 'GBP', or 'USD').
@@ -116,7 +195,7 @@ function edupro_get_active_currency( $override = null ) {
 		}
 	}
 
-	// 2. Check cookie.
+	// 2. Check cookie (manual user choice).
 	if ( isset( $_COOKIE['edupro_currency'] ) ) {
 		$from_cookie = edupro_sanitize_currency_code( wp_unslash( $_COOKIE['edupro_currency'] ) );
 		if ( $from_cookie ) {
@@ -125,7 +204,19 @@ function edupro_get_active_currency( $override = null ) {
 		}
 	}
 
-	// 3. Fallback to site default.
+	// 3. Auto-detect by visitor country (server CDN / GeoIP header — zero latency).
+	if ( ! is_admin() && apply_filters( 'edupro_enable_geo_currency_autodetect', true ) ) {
+		$country_code = edupro_detect_visitor_country_code();
+		if ( '' !== $country_code ) {
+			$geo_currency = edupro_get_currency_for_country( $country_code );
+			if ( $geo_currency ) {
+				$runtime_currency = $geo_currency;
+				return $runtime_currency;
+			}
+		}
+	}
+
+	// 4. Fallback to site default.
 	return edupro_get_default_currency();
 }
 

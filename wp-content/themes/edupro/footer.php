@@ -75,7 +75,13 @@ if ( '' !== $edupro_whatsapp_num ) {
 }
 $edupro_whatsapp_floating = function_exists( 'edupro_get_site_setting' )
     ? ( '1' === (string) edupro_get_site_setting( 'whatsapp_floating_enabled', '1' ) )
+    : true;
+$edupro_phone_floating    = function_exists( 'edupro_get_site_setting' )
+    ? ( '1' === (string) edupro_get_site_setting( 'phone_floating_enabled', '0' ) )
     : false;
+$edupro_scroll_top_on     = function_exists( 'edupro_get_site_setting' )
+    ? ( '1' === (string) edupro_get_site_setting( 'scroll_top_enabled', '1' ) )
+    : true;
 
 $edupro_email_support  = trim( (string) $edupro_setting( 'email_support', get_option( 'admin_email' ) ) );
 $edupro_business_hours = trim( (string) $edupro_setting( 'business_hours', __( 'Mon – Sat: 9:00 AM – 7:00 PM IST', 'edupro' ) ) );
@@ -199,8 +205,26 @@ if ( is_wp_error( $edupro_footer_cats ) || ! is_array( $edupro_footer_cats ) ) {
                                 </p>
                                 <?php if ( '' !== $edupro_footer_trust ) : ?>
                                     <div class="edupro-footer__trust-badge">
-                                        <span>★ 4.8/5</span>
+                                        <span>★ 4.9/5</span>
                                         <span><?php echo esc_html( $edupro_footer_trust ); ?></span>
+                                    </div>
+                                <?php endif; ?>
+                                <?php
+                                $ukrlp_path = EDUPRO_DIR . '/assets/images/ukrlp-badge.png';
+                                $sfh_path   = EDUPRO_DIR . '/assets/images/skills-for-health-badge.png';
+                                if ( file_exists( $ukrlp_path ) || file_exists( $sfh_path ) ) :
+                                    ?>
+                                    <div class="edupro-footer__accreditations" aria-label="<?php esc_attr_e( 'Official Accreditations', 'edupro' ); ?>">
+                                        <?php if ( file_exists( $ukrlp_path ) ) : ?>
+                                            <span class="edupro-footer__acc-pill" title="UKRLP Register of Learning Providers Reg. No. 10029319">
+                                                <img src="<?php echo esc_url( EDUPRO_URI . '/assets/images/ukrlp-badge.png' ); ?>" alt="UKRLP Reg. No. 10029319" width="110" height="70" loading="lazy" decoding="async">
+                                            </span>
+                                        <?php endif; ?>
+                                        <?php if ( file_exists( $sfh_path ) ) : ?>
+                                            <span class="edupro-footer__acc-pill" title="Skills for Health National Occupational Standards">
+                                                <img src="<?php echo esc_url( EDUPRO_URI . '/assets/images/skills-for-health-badge.png' ); ?>" alt="Skills for Health" width="44" height="70" loading="lazy" decoding="async">
+                                            </span>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -550,10 +574,36 @@ $edupro_drawer_checkout_url = ! empty( $edupro_cart_summary['checkout_url'] ) ? 
     </div>
 </aside>
 
-<!-- Floating WhatsApp & Call Quick Widget -->
-<?php if ( $edupro_whatsapp_floating && ( $edupro_whatsapp_url || $edupro_phone_href ) ) : ?>
-    <div class="edupro-floating-contact" aria-label="<?php esc_attr_e( 'Quick Contact', 'edupro' ); ?>">
-        <?php if ( $edupro_whatsapp_url ) : ?>
+<!-- Floating Action Dock (Bottom-Right: Back-to-Top, Optional Call & WhatsApp) -->
+<?php
+$edupro_show_wa_float    = ( $edupro_whatsapp_floating && '' !== $edupro_whatsapp_url );
+$edupro_show_phone_float = ( $edupro_phone_floating && '' !== $edupro_phone_href );
+if ( $edupro_scroll_top_on || $edupro_show_phone_float || $edupro_show_wa_float ) :
+    ?>
+    <div class="edupro-floating-contact edupro-floating-contact--right" aria-label="<?php esc_attr_e( 'Quick Actions', 'edupro' ); ?>">
+        <?php if ( $edupro_scroll_top_on ) : ?>
+            <button type="button" id="edupro-scroll-top" class="edupro-scroll-top edupro-scroll-top--docked" aria-label="<?php esc_attr_e( 'Scroll back to top', 'edupro' ); ?>" title="<?php esc_attr_e( 'Back to top', 'edupro' ); ?>">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+            </button>
+        <?php endif; ?>
+
+        <?php if ( $edupro_show_phone_float ) : ?>
+            <a
+                href="<?php echo esc_url( $edupro_phone_href ); ?>"
+                class="edupro-float-btn edupro-float-btn--phone"
+                aria-label="<?php esc_attr_e( 'Call us', 'edupro' ); ?>"
+                title="<?php echo esc_attr( $edupro_phone_primary ); ?>"
+            >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <span><?php esc_html_e( 'Call Us', 'edupro' ); ?></span>
+            </a>
+        <?php endif; ?>
+
+        <?php if ( $edupro_show_wa_float ) : ?>
             <a
                 href="<?php echo esc_url( $edupro_whatsapp_url ); ?>"
                 target="_blank"
@@ -566,19 +616,6 @@ $edupro_drawer_checkout_url = ! empty( $edupro_cart_summary['checkout_url'] ) ? 
                     <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.1.55 4.16 1.6 5.97L0 24l6.25-1.64a11.9 11.9 0 0 0 5.8 1.48h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.49-8.41zM12.06 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.86 9.86 0 0 1-1.52-5.24c0-5.45 4.43-9.88 9.89-9.88 2.64 0 5.12 1.03 6.98 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.84-9.88 9.84zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35z"/>
                 </svg>
                 <span><?php esc_html_e( 'WhatsApp', 'edupro' ); ?></span>
-            </a>
-        <?php endif; ?>
-        <?php if ( $edupro_phone_href ) : ?>
-            <a
-                href="<?php echo esc_url( $edupro_phone_href ); ?>"
-                class="edupro-float-btn edupro-float-btn--phone"
-                aria-label="<?php esc_attr_e( 'Call us', 'edupro' ); ?>"
-                title="<?php echo esc_attr( $edupro_phone_primary ); ?>"
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                </svg>
-                <span><?php esc_html_e( 'Call Us', 'edupro' ); ?></span>
             </a>
         <?php endif; ?>
     </div>
@@ -595,13 +632,6 @@ $edupro_drawer_checkout_url = ! empty( $edupro_cart_summary['checkout_url'] ) ? 
         <div class="edupro-modal__content"></div>
     </div>
 </div>
-
-<!-- Scroll-to-Top Button -->
-<button type="button" id="edupro-scroll-top" class="edupro-scroll-top" aria-label="<?php esc_attr_e( 'Scroll back to top', 'edupro' ); ?>">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="18 15 12 9 6 15"></polyline>
-    </svg>
-</button>
 
 <?php wp_footer(); ?>
 </body>
