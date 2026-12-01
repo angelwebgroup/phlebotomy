@@ -206,7 +206,7 @@ function mc_render_admin_bookings_page() {
 									<?php endif; ?>
 								</td>
 								<td>
-									<strong style="color:#003087;"><?php echo esc_html( gmdate( 'D, j M Y', strtotime( $r->booking_date ) ) ); ?></strong><br>
+									<strong style="color:#064E40;"><?php echo esc_html( gmdate( 'D, j M Y', strtotime( $r->booking_date ) ) ); ?></strong><br>
 									<span class="mc-time-pill"><?php echo esc_html( $r->booking_time ); ?></span>
 								</td>
 								<td>
@@ -1098,9 +1098,9 @@ function mc_render_admin_settings_page() {
 					</p>
 
 					<hr>
-					<h3>Dedicated PPC Landing Page URL</h3>
+					<h3>Dedicated PPC Landing Page URL (noindex, nofollow)</h3>
 					<p>Point your Google Ads / Meta Ads directly to:<br>
-						<code><?php echo esc_html( mc_get_page_url( 'book-phlebotomy-london' ) ); ?></code>
+						<code><?php echo esc_html( mc_get_page_url( 'phlebotomy-training-course' ) ); ?></code>
 					</p>
 				</div>
 			</div>

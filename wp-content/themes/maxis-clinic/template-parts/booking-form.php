@@ -99,7 +99,7 @@ $uid           = 'mc_bf_' . wp_rand( 1000, 99999 );
 					<div class="mc-bcal-grid"></div>
 					<div class="mc-bcal-legend">
 						<span><i style="background:#007F3B;"></i>Available Date</span>
-						<span><i style="background:#005EB8;"></i>Selected</span>
+						<span><i style="background:#0C8870;"></i>Selected</span>
 						<span><i style="background:#DC2626;"></i>Holiday / Closed</span>
 					</div>
 				</div>
@@ -131,13 +131,9 @@ $uid           = 'mc_bf_' . wp_rand( 1000, 99999 );
 					<label>Email Address *</label>
 					<input type="email" name="student_email" required placeholder="you@example.com" autocomplete="email">
 				</div>
-				<div class="mc-field mc-field-full">
+				<div class="mc-field mc-field-full" style="margin-bottom:0;">
 					<label>PayPal Payment Option</label>
 					<select name="paypal_link_id"></select>
-				</div>
-				<div class="mc-field mc-field-full" style="margin-bottom:0;">
-					<label>Notes or Background (Optional)</label>
-					<input type="text" name="notes" placeholder="e.g., Medical / Non-Medical background or Part 2 questions">
 				</div>
 			</div>
 		</div>
@@ -158,8 +154,8 @@ $uid           = 'mc_bf_' . wp_rand( 1000, 99999 );
 	<!-- Inline Fallback Confirmation Panel -->
 	<div class="mc-inline-success">
 		<div class="mc-success-icon">✓</div>
-		<h3 style="margin-bottom:6px;color:#003087;">Your Seat Is Reserved!</h3>
-		<p style="font-size:14px;color:#475569;margin:0 0 14px;">Reference: <strong class="mc-res-ref"></strong><br><span class="mc-res-course"></span><br><strong class="mc-res-datetime" style="color:#005EB8;"></strong></p>
+		<h3 style="margin-bottom:6px;color:#064E40;">Your Seat Is Reserved!</h3>
+		<p style="font-size:14px;color:#475569;margin:0 0 14px;">Reference: <strong class="mc-res-ref"></strong><br><span class="mc-res-course"></span><br><strong class="mc-res-datetime" style="color:#0C8870;"></strong></p>
 		<a href="#" target="_blank" rel="noopener" class="mc-btn mc-btn-paypal mc-btn-block mc-res-paypal-btn">Complete Payment via PayPal &rarr;</a>
 		<p style="font-size:12.5px;color:#64748B;margin-top:12px;">We have also emailed your confirmation &amp; clinic directions to your inbox.</p>
 	</div>

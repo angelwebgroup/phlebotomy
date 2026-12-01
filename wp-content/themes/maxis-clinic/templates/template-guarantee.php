@@ -47,7 +47,7 @@ $guar_cert_img = file_exists( MC_DIR . '/assets/images/guarantee-certificate.png
 					If, for <strong>any reason</strong>, before <strong>12:00 PM noon on the first day of training</strong> — after you have met our NHS-practising trainers, seen our West London facilities, reviewed your NHS working materials, started learning the foundations, and spoken with our staff first-hand — you feel you made a mistake or are disappointed for any reason, simply let us know.
 				</p>
 
-				<p style="font-size:16px;color:#003087;font-weight:700;line-height:1.65;">
+				<p style="font-size:16px;color:#064E40;font-weight:700;line-height:1.65;">
 					We will refund your course fees in full — PLUS reimburse you £25 towards your documented travel expenses (against receipts/tickets). We are 100% committed to your satisfaction and put our money where our mouth is.
 				</p>
 

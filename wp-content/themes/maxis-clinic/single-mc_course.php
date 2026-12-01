@@ -1,6 +1,6 @@
 <?php
 /**
- * Single Clinic Course Template — Matching Approved Screenshots 10 & 11 in #005EB8 Clinical Blue
+ * Single Clinic Course Template — Matching Approved Screenshots 10 & 11 in #0C8870 Clinical Blue
  *
  * Features:
  *  - Dark Navy Clinical Hero Banner
@@ -126,16 +126,16 @@ while ( have_posts() ) :
 				<!-- Side-by-Side Part Two Live Bloods & Venue Details -->
 				<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:22px;">
 					<?php if ( $part_two ) : ?>
-						<div class="mc-info-box" style="margin-bottom:0;background:#EBF4FC;border-color:#D3E6F8;">
+						<div class="mc-info-box" style="margin-bottom:0;background:#E8F6F3;border-color:#BFE8DE;">
 							<span class="mc-section-kicker">Clinical Placement</span>
-							<h3 style="font-size:18px;margin-bottom:8px;color:#003087;">Part Two: Live Bloods Session &amp; Certificate of Competence</h3>
+							<h3 style="font-size:18px;margin-bottom:8px;color:#064E40;">Part Two: Live Bloods Session &amp; Certificate of Competence</h3>
 							<p style="font-size:14px;color:#1E293B;margin:0;"><?php echo nl2br( esc_html( $part_two ) ); ?></p>
 						</div>
 					<?php endif; ?>
 
 					<div class="mc-info-box" style="margin-bottom:0;">
 						<span class="mc-section-kicker">Training Centre</span>
-						<h3 style="font-size:18px;margin-bottom:8px;color:#003087;">Venue Details</h3>
+						<h3 style="font-size:18px;margin-bottom:8px;color:#064E40;">Venue Details</h3>
 						<p style="font-size:14px;color:#334155;margin:0 0 12px;">
 							<strong><?php echo esc_html( $s['clinic_name'] ); ?></strong><br>
 							<?php echo esc_html( $s['address_line'] ); ?><br>

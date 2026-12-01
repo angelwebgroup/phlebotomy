@@ -123,7 +123,7 @@ $faqs = array(
 		<div class="mc-contact-stack">
 			<div class="mc-contact-card">
 				<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-					<span style="width:40px;height:40px;border-radius:10px;background:#EBF4FC;color:#005EB8;display:inline-flex;align-items:center;justify-content:center;font-size:18px;">📞</span>
+					<span style="width:40px;height:40px;border-radius:10px;background:#E8F6F3;color:#0C8870;display:inline-flex;align-items:center;justify-content:center;font-size:18px;">📞</span>
 					<div>
 						<strong style="display:block;font-size:16px;">Phone &amp; WhatsApp Support</strong>
 						<span style="font-size:12.5px;color:#64748B;">Speak directly with an admissions advisor.</span>
@@ -140,7 +140,7 @@ $faqs = array(
 
 			<div class="mc-contact-card">
 				<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-					<span style="width:40px;height:40px;border-radius:10px;background:#EBF4FC;color:#005EB8;display:inline-flex;align-items:center;justify-content:center;font-size:18px;">✉</span>
+					<span style="width:40px;height:40px;border-radius:10px;background:#E8F6F3;color:#0C8870;display:inline-flex;align-items:center;justify-content:center;font-size:18px;">✉</span>
 					<div>
 						<strong style="display:block;font-size:16px;">Email &amp; Support Hours</strong>
 						<span style="font-size:12.5px;color:#64748B;">Fast, friendly London team assistance.</span>
@@ -158,10 +158,10 @@ $faqs = array(
 						<span style="font-size:12.5px;color:#64748B;">Face-to-face theory &amp; dry lab centre.</span>
 					</div>
 				</div>
-				<div style="background:#F7FAFD;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:8px;">
+				<div style="background:#F4FAF8;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:8px;">
 					<strong><?php echo esc_html( $s['clinic_name'] ); ?>, <?php echo esc_html( $s['address_line'] ); ?></strong>
 				</div>
-				<div style="background:#F7FAFD;border:1px solid #E2E8F0;border-radius:10px;padding:10px 14px;font-size:13px;color:#475569;">
+				<div style="background:#F4FAF8;border:1px solid #E2E8F0;border-radius:10px;padding:10px 14px;font-size:13px;color:#475569;">
 					Nearest Stations: <?php echo esc_html( $s['stations_note'] ); ?>
 				</div>
 			</div>

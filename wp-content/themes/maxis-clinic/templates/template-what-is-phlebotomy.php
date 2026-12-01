@@ -120,7 +120,7 @@ $courses  = mc_get_courses_list();
 
 			<div class="mc-editorial-cols">
 				<div>
-					<h3 style="font-size:19px;color:#003087;margin-bottom:8px;">Inpatient Identification (CLSI &amp; NHS Standards)</h3>
+					<h3 style="font-size:19px;color:#064E40;margin-bottom:8px;">Inpatient Identification (CLSI &amp; NHS Standards)</h3>
 					<p style="margin-bottom:12px;">
 						Improper patient identification is the single most critical pre-analytical error in healthcare. Following <strong>Clinical and Laboratory Standards Institute (CLSI)</strong> and <strong>NHS</strong> protocols, an inpatient must be asked to state their full name, date of birth, address, and/or NHS number — matched directly against their attached identification wristband and test request form.
 					</p>
@@ -130,7 +130,7 @@ $courses  = mc_get_courses_list();
 				</div>
 
 				<div>
-					<h3 style="font-size:19px;color:#003087;margin-bottom:8px;">Outpatient Open-Ended Verification</h3>
+					<h3 style="font-size:19px;color:#064E40;margin-bottom:8px;">Outpatient Open-Ended Verification</h3>
 					<p style="margin-bottom:14px;">
 						For outpatients, always ask open-ended questions (<em>“Please state your full name and date of birth”</em>) rather than closed questions like <em>“Are you Jane Doe?”</em> — patients with hearing difficulties may politely answer “yes” by mistake.
 					</p>

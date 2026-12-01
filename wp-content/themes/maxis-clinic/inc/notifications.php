@@ -118,7 +118,7 @@ function mc_render_notification_metabox( $post ) {
 			background: #be123c; color: #ffffff;
 			box-shadow: 0 0 14px rgba(190, 18, 60, 0.45);
 		}
-		.mc-notif-mb-preview__badge--blue { background: #005EB8; box-shadow: 0 0 14px rgba(0, 94, 184, 0.45); }
+		.mc-notif-mb-preview__badge--blue { background: #0C8870; box-shadow: 0 0 14px rgba(12, 136, 112, 0.45); }
 		.mc-notif-mb-preview__badge--gold { background: #b45309; color: #fef3c7; box-shadow: 0 0 14px rgba(180, 83, 9, 0.45); }
 		.mc-notif-mb-preview__badge--emerald { background: #047857; color: #ecfdf5; box-shadow: 0 0 14px rgba(4, 120, 87, 0.45); }
 		.mc-notif-mb-preview__hl { color: #fbbf24; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
@@ -148,7 +148,7 @@ function mc_render_notification_metabox( $post ) {
 			<label for="mc_notif_badge_style"><?php esc_html_e( 'Badge Color Style', 'maxis-clinic' ); ?></label>
 			<select id="mc_notif_badge_style" name="mc_notif_badge_style">
 				<option value="crimson" <?php selected( $badge_style, 'crimson' ); ?>><?php esc_html_e( 'Crimson (Signature Red)', 'maxis-clinic' ); ?></option>
-				<option value="blue" <?php selected( $badge_style, 'blue' ); ?>><?php esc_html_e( 'Clinical Blue (#005EB8)', 'maxis-clinic' ); ?></option>
+				<option value="blue" <?php selected( $badge_style, 'blue' ); ?>><?php esc_html_e( 'Maxis Brand Teal (#0C8870)', 'maxis-clinic' ); ?></option>
 				<option value="gold" <?php selected( $badge_style, 'gold' ); ?>><?php esc_html_e( 'Gold (VIP / Limited Offer)', 'maxis-clinic' ); ?></option>
 				<option value="emerald" <?php selected( $badge_style, 'emerald' ); ?>><?php esc_html_e( 'Emerald (New / Accredited)', 'maxis-clinic' ); ?></option>
 			</select>
@@ -340,7 +340,7 @@ add_action(
 			$hl    = (string) get_post_meta( $post_id, '_mc_notif_highlight', true );
 			$bg    = array(
 				'crimson' => '#be123c',
-				'blue'    => '#005EB8',
+				'blue'    => '#0C8870',
 				'gold'    => '#b45309',
 				'emerald' => '#047857',
 			);

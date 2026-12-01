@@ -570,46 +570,62 @@ function mc_seed_clinic_content( $force_slots = false ) {
 add_action( 'after_switch_theme', 'mc_seed_clinic_content', 20 );
 
 /**
- * Ensure all required core pages exist (safe to call on theme upgrade).
+ * Ensure all required core pages & migrated SEO blog posts exist (safe on theme upgrade).
  *
  * @return int Number of newly created pages.
  */
 function mc_ensure_core_pages() {
 	$core_pages = array(
-		'book-your-clinic-slot'  => array(
+		'book-your-clinic-slot'            => array(
 			'title'    => 'Book Your Clinic Slot',
 			'template' => 'templates/template-booking.php',
 		),
-		'book-phlebotomy-london' => array(
-			'title'    => 'Book Phlebotomy Training London (PPC Landing)',
+		'phlebotomy-training-course'       => array(
+			'title'    => 'Phlebotomy Training Course UK (PPC Landing)',
 			'template' => 'templates/template-ppc-landing.php',
 		),
-		'booking-confirmed'      => array(
+		'booking-confirmed'                => array(
 			'title'    => 'Booking Confirmed',
 			'template' => 'templates/template-thank-you.php',
 		),
-		'paypal-payments'        => array(
-			'title'    => 'PayPal Payment Links',
-			'template' => 'templates/template-paypal-links.php',
+		'fake-trainer'                     => array(
+			'title'    => 'Fake Trainer Awareness',
+			'template' => 'templates/template-fake-trainer.php',
 		),
-		'images-gallery'         => array(
-			'title'    => 'Phlebotomy Images Gallery',
-			'template' => 'templates/template-gallery.php',
+		'testimonials'                     => array(
+			'title'    => 'Graduate Testimonials',
+			'template' => 'templates/template-testimonials.php',
 		),
-		'what-is-phlebotomy'     => array(
-			'title'    => 'What is Phlebotomy?',
-			'template' => 'templates/template-what-is-phlebotomy.php',
-		),
-		'100-guarantee'          => array(
+		'hundred-percent-guarantee'        => array(
 			'title'    => '100% Satisfaction Guarantee',
 			'template' => 'templates/template-guarantee.php',
 		),
-		'about-clinic'           => array(
-			'title'    => 'About Maxis Healthcare',
+		'useful-resources'                 => array(
+			'title'    => 'Useful Resources',
+			'template' => 'templates/template-useful-resources.php',
+		),
+		'about-us'                         => array(
+			'title'    => 'About Us',
 			'template' => 'templates/template-about.php',
 		),
-		'contact'                => array(
-			'title'    => 'Contact & Clinic Location',
+		'maxis-privacy-policy'             => array(
+			'title'    => 'Maxis Healthcare Privacy Policy',
+			'template' => 'templates/template-legal.php',
+		),
+		'maxishealthcare-terms-conditions' => array(
+			'title'    => 'Maxis Healthcare Terms & Conditions',
+			'template' => 'templates/template-legal.php',
+		),
+		'phlebotomy-blog'                  => array(
+			'title'    => 'Phlebotomy Blog & Guides',
+			'template' => 'templates/template-blog.php',
+		),
+		'paypal-payments'                  => array(
+			'title'    => 'PayPal Payment Links',
+			'template' => 'templates/template-paypal-links.php',
+		),
+		'contact'                          => array(
+			'title'    => 'Contact Us',
 			'template' => 'templates/template-contact.php',
 		),
 	);
@@ -631,9 +647,13 @@ function mc_ensure_core_pages() {
 				update_post_meta( $pid, '_wp_page_template', $cfg['template'] );
 				$created++;
 			}
-		} elseif ( '' === (string) get_post_meta( $page->ID, '_wp_page_template', true ) || 'default' === (string) get_post_meta( $page->ID, '_wp_page_template', true ) ) {
+		} else {
 			update_post_meta( $page->ID, '_wp_page_template', $cfg['template'] );
 		}
+	}
+
+	if ( function_exists( 'mc_seed_blog_articles' ) ) {
+		mc_seed_blog_articles();
 	}
 
 	if ( $created > 0 ) {

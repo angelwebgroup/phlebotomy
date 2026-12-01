@@ -17,7 +17,7 @@ $phone_href  = preg_replace( '/\s+/', '', (string) $s['phone_primary'] );
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="theme-color" content="#005EB8">
+	<meta name="theme-color" content="#0C8870">
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class( $is_ppc ? 'mc-ppc-mode' : '' ); ?>>
@@ -41,30 +41,30 @@ if ( function_exists( 'mc_render_notification_bar' ) ) {
 			<?php if ( ! empty( $s['logo_url'] ) ) : ?>
 				<img src="<?php echo esc_url( $s['logo_url'] ); ?>" alt="<?php echo esc_attr( $s['clinic_name'] ); ?>" width="146" height="46">
 			<?php else : ?>
-				<strong style="font-size:20px;color:#003087;"><?php echo esc_html( $s['clinic_name'] ); ?></strong>
+				<strong style="font-size:20px;color:#064E40;"><?php echo esc_html( $s['clinic_name'] ); ?></strong>
 			<?php endif; ?>
 		</a>
 
 		<?php if ( ! $is_ppc ) : ?>
 			<nav class="mc-nav" aria-label="Primary Navigation">
 				<a href="<?php echo esc_url( $courses_url ); ?>" class="<?php echo ( is_post_type_archive( 'mc_course' ) || is_singular( 'mc_course' ) ) ? 'is-active' : ''; ?>">Courses</a>
-				<a href="<?php echo esc_url( mc_get_page_url( 'what-is-phlebotomy' ) ); ?>" class="<?php echo is_page( 'what-is-phlebotomy' ) ? 'is-active' : ''; ?>">What is Phlebotomy?</a>
-				<a href="<?php echo esc_url( mc_get_page_url( 'images-gallery' ) ); ?>" class="<?php echo is_page( 'images-gallery' ) ? 'is-active' : ''; ?>">Gallery</a>
-				<a href="<?php echo esc_url( mc_get_page_url( 'paypal-payments' ) ); ?>" class="<?php echo is_page( 'paypal-payments' ) ? 'is-active' : ''; ?>">PayPal Links</a>
-				<a href="<?php echo esc_url( mc_get_page_url( 'about-clinic' ) ); ?>" class="<?php echo is_page( 'about-clinic' ) ? 'is-active' : ''; ?>">About</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'testimonials' ) ); ?>" class="<?php echo is_page( 'testimonials' ) ? 'is-active' : ''; ?>">Testimonials</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" class="<?php echo is_page( 'hundred-percent-guarantee' ) ? 'is-active' : ''; ?>">100% Guarantee</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>" class="<?php echo ( is_page( 'phlebotomy-blog' ) || is_singular( 'post' ) ) ? 'is-active' : ''; ?>">Blog</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'about-us' ) ); ?>" class="<?php echo is_page( 'about-us' ) ? 'is-active' : ''; ?>">About Us</a>
 				<a href="<?php echo esc_url( mc_get_page_url( 'contact' ) ); ?>" class="<?php echo is_page( 'contact' ) ? 'is-active' : ''; ?>">Contact</a>
 			</nav>
 		<?php endif; ?>
 
 		<div class="mc-header-cta">
-			<a class="mc-header-phone" href="tel:<?php echo esc_attr( $phone_href ); ?>">
+			<a class="mc-header-phone" href="tel:<?php echo esc_attr( $phone_href ); ?>" data-track-tel="1">
 				<small>London Clinic Directorate</small>
 				<span><?php echo esc_html( $s['phone_primary'] ); ?></span>
 			</a>
-			<a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>" class="mc-btn mc-btn-primary mc-btn-sm">
-				Book Your Clinic Slot &rarr;
-			</a>
-			<?php if ( ! $is_ppc ) : ?>
+			<?php if ( $is_ppc ) : ?>
+				<a href="#ppc-schedule" class="mc-btn mc-btn-primary mc-btn-sm">Book Now &rarr;</a>
+			<?php else : ?>
+				<a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>" class="mc-btn mc-btn-primary mc-btn-sm">Book Your Clinic Slot &rarr;</a>
 				<button type="button" class="mc-mobile-toggle" id="mc-mobile-toggle" aria-label="Toggle Menu">☰</button>
 			<?php endif; ?>
 		</div>
@@ -74,11 +74,12 @@ if ( function_exists( 'mc_render_notification_bar' ) ) {
 		<div class="mc-mobile-menu" id="mc-mobile-menu">
 			<a href="<?php echo esc_url( $courses_url ); ?>">Clinic Courses</a>
 			<a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>">Book Your Clinic Slot</a>
-			<a href="<?php echo esc_url( mc_get_page_url( 'what-is-phlebotomy' ) ); ?>">What is Phlebotomy?</a>
-			<a href="<?php echo esc_url( mc_get_page_url( '100-guarantee' ) ); ?>">100% Satisfaction Guarantee</a>
-			<a href="<?php echo esc_url( mc_get_page_url( 'images-gallery' ) ); ?>">Images Gallery</a>
-			<a href="<?php echo esc_url( mc_get_page_url( 'paypal-payments' ) ); ?>">PayPal Payment Links</a>
-			<a href="<?php echo esc_url( mc_get_page_url( 'about-clinic' ) ); ?>">About Maxis Healthcare</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'testimonials' ) ); ?>">Testimonials</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>">100% Satisfaction Guarantee</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'fake-trainer' ) ); ?>">Fake Trainer Awareness</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'useful-resources' ) ); ?>">Useful Resources</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>">Phlebotomy Blog</a>
+			<a href="<?php echo esc_url( mc_get_page_url( 'about-us' ) ); ?>">About Us</a>
 			<a href="<?php echo esc_url( mc_get_page_url( 'contact' ) ); ?>">Contact &amp; Directions</a>
 		</div>
 	<?php endif; ?>

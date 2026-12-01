@@ -72,14 +72,14 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 			</div>
 
 			<div class="mc-contact-card" style="margin-bottom:20px;">
-				<h3 style="font-size:17px;color:#003087;margin-bottom:10px;">Clinic Courses &amp; Fees</h3>
+				<h3 style="font-size:17px;color:#064E40;margin-bottom:10px;">Clinic Courses &amp; Fees</h3>
 				<?php foreach ( $courses as $c ) : ?>
 					<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F5F9;gap:10px;">
 						<div>
 							<strong style="font-size:14px;display:block;"><?php echo esc_html( $c['short_title'] ); ?></strong>
 							<small style="color:#64748B;"><?php echo esc_html( $c['duration'] ); ?></small>
 						</div>
-						<strong style="font-size:18px;color:#005EB8;"><?php echo esc_html( $c['price_fmt'] ); ?></strong>
+						<strong style="font-size:18px;color:#0C8870;"><?php echo esc_html( $c['price_fmt'] ); ?></strong>
 					</div>
 				<?php endforeach; ?>
 				<div style="display:flex;gap:10px;align-items:center;margin-top:14px;">
@@ -88,8 +88,8 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 				</div>
 			</div>
 
-			<div class="mc-contact-card" style="background:#EBF4FC;border-color:#D3E6F8;">
-				<strong style="display:block;color:#003087;margin-bottom:4px;">100% Iron-Clad Satisfaction Guarantee</strong>
+			<div class="mc-contact-card" style="background:#E8F6F3;border-color:#BFE8DE;">
+				<strong style="display:block;color:#064E40;margin-bottom:4px;">100% Iron-Clad Satisfaction Guarantee</strong>
 				<p style="font-size:13.5px;color:#1E293B;margin:0 0 10px;"><?php echo esc_html( $s['guarantee_text'] ); ?></p>
 				<p style="font-size:13px;color:#334155;margin:0;">Need help booking? Call <a href="tel:<?php echo esc_attr( preg_replace( '/\s+/', '', (string) $s['phone_primary'] ) ); ?>"><strong><?php echo esc_html( $s['phone_primary'] ); ?></strong></a></p>
 			</div>

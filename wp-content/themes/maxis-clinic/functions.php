@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MC_VERSION', '1.3.5' );
+define( 'MC_VERSION', '2.0.1' );
 define( 'MC_DIR', get_template_directory() );
 define( 'MC_URI', get_template_directory_uri() );
 
@@ -18,6 +18,7 @@ define( 'MC_URI', get_template_directory_uri() );
 require_once MC_DIR . '/inc/booking-db.php';
 require_once MC_DIR . '/inc/courses-cpt.php';
 require_once MC_DIR . '/inc/notifications.php';
+require_once MC_DIR . '/inc/seo-redirects.php';
 require_once MC_DIR . '/inc/content-seed.php';
 require_once MC_DIR . '/inc/booking-ajax.php';
 require_once MC_DIR . '/inc/admin-menu.php';
@@ -485,36 +486,8 @@ function mc_get_gallery_images() {
 }
 
 /**
- * Virtual fallback route for /images-gallery/ so it NEVER 404s even before
- * WordPress admin runs or if the page slug was deleted.
- *
- * @param string $template Resolved WP template path.
- * @return string
+ * Legacy fallback moved to inc/seo-redirects.php (mc_core_pages_virtual_fallback).
  */
-function mc_gallery_virtual_fallback( $template ) {
-	if ( ! is_404() ) {
-		return $template;
-	}
-	$req_path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' );
-	$routes   = array(
-		'images-gallery'        => '/templates/template-gallery.php',
-		'gallery'               => '/templates/template-gallery.php',
-		'book-your-clinic-slot' => '/templates/template-booking.php',
-		'what-is-phlebotomy'    => '/templates/template-what-is-phlebotomy.php',
-		'100-guarantee'         => '/templates/template-guarantee.php',
-	);
-	if ( isset( $routes[ $req_path ] ) ) {
-		$target = MC_DIR . $routes[ $req_path ];
-		if ( file_exists( $target ) ) {
-			global $wp_query;
-			$wp_query->is_404 = false;
-			status_header( 200 );
-			return $target;
-		}
-	}
-	return $template;
-}
-add_filter( 'template_include', 'mc_gallery_virtual_fallback', 99 );
 
 /**
  * Shortcode: [maxis_gallery limit="0"] — Renders lightbox-enabled clinic gallery anywhere.

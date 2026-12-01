@@ -24,7 +24,7 @@ $paypal_links = mc_get_paypal_links( true );
 		<div class="mc-thankyou-card">
 			<div style="text-align:center;">
 				<div class="mc-success-icon">✓</div>
-				<h1 style="font-size:28px;color:#003087;margin-bottom:8px;">Your Clinic Slot Has Been Reserved</h1>
+				<h1 style="font-size:28px;color:#064E40;margin-bottom:8px;">Your Clinic Slot Has Been Reserved</h1>
 				<p style="color:#475569;margin:0 0 18px;">
 					We have logged your booking and emailed your confirmation &amp; clinic directions. Complete your secure PayPal payment below to finalise your seat.
 				</p>
@@ -32,7 +32,7 @@ $paypal_links = mc_get_paypal_links( true );
 
 			<?php if ( $booking ) : ?>
 				<table class="mc-summary-table">
-					<tr><th>Booking Reference</th><td><strong style="color:#005EB8;"><?php echo esc_html( $booking->booking_ref ); ?></strong></td></tr>
+					<tr><th>Booking Reference</th><td><strong style="color:#0C8870;"><?php echo esc_html( $booking->booking_ref ); ?></strong></td></tr>
 					<tr><th>Student Name</th><td><?php echo esc_html( $booking->student_name ); ?></td></tr>
 					<tr><th>Course Applied</th><td><strong><?php echo esc_html( $booking->course_title ); ?></strong> (£<?php echo esc_html( number_format( (float) $booking->course_price, 2 ) ); ?>)</td></tr>
 					<tr><th>Clinic Date</th><td><strong><?php echo esc_html( gmdate( 'l, j F Y', strtotime( $booking->booking_date ) ) ); ?></strong></td></tr>
@@ -41,8 +41,8 @@ $paypal_links = mc_get_paypal_links( true );
 				</table>
 
 				<?php if ( ! empty( $booking->paypal_link_url ) ) : ?>
-					<div style="background:#EBF3FB;border:1px solid #BFDBFE;border-radius:12px;padding:22px;text-align:center;">
-						<p style="margin:0 0 12px;font-size:14.5px;color:#003087;">
+					<div style="background:#E8F6F3;border:1px solid #BFE8DE;border-radius:12px;padding:22px;text-align:center;">
+						<p style="margin:0 0 12px;font-size:14.5px;color:#064E40;">
 							<strong>Selected PayPal Link:</strong> <?php echo esc_html( $booking->paypal_link_label ?: 'Course Payment' ); ?>
 						</p>
 						<a id="mc-paypal-proceed" href="<?php echo esc_url( $booking->paypal_link_url ); ?>" target="_blank" rel="noopener" class="mc-btn mc-btn-paypal mc-btn-block">
@@ -66,9 +66,23 @@ $paypal_links = mc_get_paypal_links( true );
 					</div>
 				<?php endif; ?>
 
-				<!-- Fire Thank-You Page dataLayer event for Google Ads / GTM URL triggers -->
+				<!-- Fire Thank-You Page GA4 purchase + GTM dataLayer events -->
 				<script>
 					window.dataLayer = window.dataLayer || [];
+					window.dataLayer.push({
+						event: 'purchase',
+						transaction_id: <?php echo wp_json_encode( $booking->booking_ref ); ?>,
+						booking_ref: <?php echo wp_json_encode( $booking->booking_ref ); ?>,
+						course_name: <?php echo wp_json_encode( $booking->course_title ); ?>,
+						value: <?php echo (float) $booking->course_price; ?>,
+						currency: 'GBP',
+						items: [{
+							item_id: <?php echo wp_json_encode( (string) $booking->course_id ); ?>,
+							item_name: <?php echo wp_json_encode( $booking->course_title ); ?>,
+							price: <?php echo (float) $booking->course_price; ?>,
+							quantity: 1
+						}]
+					});
 					window.dataLayer.push({
 						event: 'booking_thank_you_view',
 						booking_ref: <?php echo wp_json_encode( $booking->booking_ref ); ?>,
@@ -76,6 +90,13 @@ $paypal_links = mc_get_paypal_links( true );
 						value: <?php echo (float) $booking->course_price; ?>,
 						currency: 'GBP'
 					});
+					if (typeof window.gtag === 'function') {
+						window.gtag('event', 'purchase', {
+							transaction_id: <?php echo wp_json_encode( $booking->booking_ref ); ?>,
+							value: <?php echo (float) $booking->course_price; ?>,
+							currency: 'GBP'
+						});
+					}
 				</script>
 			<?php else : ?>
 				<div class="mc-info-box" style="text-align:center;">

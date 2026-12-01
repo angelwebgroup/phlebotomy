@@ -1,18 +1,13 @@
 <?php
 /**
- * Front Page Template — Maxis Healthcare (Clinical Blue #005EB8)
+ * Front Page Template — Dark-Contrast High-Impact Clinical Revamp (v2.0.0)
  *
- * Sections:
- *  1. Clean Editorial Hero (NO calendar in hero!) + 4-Stat Proof Bar (10,000+ | 99.6% | 20+ Yrs | 4.9 ★)
- *  2. Accredited & Recognised Across NHS & UK Healthcare Standards Since 2005
- *  3. Featured Career-Ready Phlebotomy Courses (Medical £187 & Non-Medical £227)
- *  4. Real Hospital & Clinic Outcomes + Main Client YouTube Video (74Z9CN90LTM)
- *  5. Phlebotomy Training London — Official Maxis Healthcare Overview (Signed by Kay Griffiths & Dr. S. A. Cheema)
- *  6. 100% Iron-Clad Satisfaction Guarantee (With Authentic Guarantee Certificate + UKRLP & Skills for Health Badges)
- *  7. Reserve Your Seat — Dedicated Live Booking Form (Click-to-Open Select Date & Time Picker)
- *  8. Watch Student Video Testimonials (All 6 Real Client YouTube Videos)
- *  9. Phlebotomy Clinic Images Gallery Preview (Dashboard-Managed + Full-Size Lightbox)
- * 10. What Our Phlebotomy Graduates Say — Google Reviews Carousel (Aligned Edge-to-Edge)
+ * Implements all Website Revamp Scope Document updates:
+ *  - Rich darker contrast hero blending naturally with Maxis green/navy logo + #0C8870 blue
+ *  - BOTH Primary Training Video AND Second Video Review positioned right at the start (Hero)
+ *  - Darker cinema-grade tone on all videos & images
+ *  - Consolidated Video Gallery & Images Gallery (with Lightbox) integrated directly on Homepage
+ *  - Streamlined Booking Form (unnecessary fields removed) + Clear high-converting CTAs throughout
  *
  * @package MaxisClinic
  */
@@ -24,74 +19,92 @@ get_header();
 $s             = mc_get_settings();
 $courses       = mc_get_courses_list();
 $upcoming      = mc_get_upcoming_bookable_slots( 5 );
-$testimonials  = mc_get_verified_testimonials();
-$videos        = mc_get_clinic_videos();
+$testimonials  = mc_get_verified_testimonials( true );
+$rev_summary   = mc_get_reviews_summary();
+$videos        = mc_get_clinic_videos( true );
 $gallery_imgs  = mc_get_gallery_images();
 $ukrlp_img     = file_exists( MC_DIR . '/assets/images/ukrlp-badge.png' ) ? MC_URI . '/assets/images/ukrlp-badge.png' : '';
 $sfh_img       = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' ) ? MC_URI . '/assets/images/skills-for-health-badge.png' : '';
 $guar_cert_img = file_exists( MC_DIR . '/assets/images/guarantee-certificate.png' ) ? MC_URI . '/assets/images/guarantee-certificate.png' : '';
 $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/courses/' );
+$book_url      = mc_get_page_url( 'book-your-clinic-slot' );
+
+// Top hero dual videos: Primary Training Video + Second Video Review right at the start!
+$hero_video_1  = $videos['featured'] ?? array( 'id' => '74Z9CN90LTM', 'title' => 'Maxis Healthcare — In-Clinic Phlebotomy Training' );
+$all_vid_revs  = $videos['testimonials'] ?? array();
+$hero_video_2  = ! empty( $all_vid_revs[0] ) ? $all_vid_revs[0] : array( 'id' => '_XHRNhtFCQk', 'title' => 'David — Nurse at Royal London Hospital', 'subtitle' => 'Verified Graduate Video Review' );
+$more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : $all_vid_revs;
 ?>
 
-<!-- 1. CLEAN EDITORIAL HERO (NO CALENDAR IN HERO) + 4-STAT BAR -->
-<section class="mc-hero-editorial">
+<!-- 1. DARK HIGH-CONTRAST HERO WITH PRIMARY TRAINING VIDEO + SECOND VIDEO REVIEW RIGHT AT TOP -->
+<section class="mc-dark-hero mc-home-hero">
 	<div class="mc-container">
-		<div class="mc-hero-grid">
+		<div class="mc-hero-grid" style="align-items:center;">
+			<!-- Left Value Proposition -->
 			<div>
-				<div class="mc-hero-eyebrow">NHS Maxis Healthcare Training Phlebotomy — London (Est. 2005)</div>
-				<h1>Become a Certified <span>Phlebotomist</span></h1>
-				<p class="mc-hero-lead">
-					“Even With ‘Zero’ Medical Experience, You Can Get Your Phlebotomy Certificate of Competence — We Have a <strong>99.6% Pass Rate</strong> and Our Courses Carry a <strong>100% Iron-Clad Satisfaction Guarantee</strong>.”
+				<span class="mc-pill-emerald">NHS-ACCEPTED LONDON PHLEBOTOMY TRAINING · EST. 2005</span>
+				<h1 style="font-size:clamp(36px,4.5vw,54px);margin:16px 0 18px;line-height:1.08;">
+					Become a Certified <span>Phlebotomist</span>
+				</h1>
+				<p style="font-size:17px;color:#CBD5E1;max-width:560px;margin:0 0 22px;line-height:1.68;">
+					“Even With ‘Zero’ Medical Experience, You Can Get Your Phlebotomy Certificate of Competence — We Have a <strong style="color:#FFFFFF;">99.6% Pass Rate</strong> and Our Courses Carry a <strong style="color:#FFFFFF;">100% Iron-Clad Satisfaction Guarantee</strong>.”
 				</p>
 
-				<div class="mc-hero-cta-row">
-					<a href="#book-now" class="mc-btn mc-btn-primary mc-btn-lg" data-open-booking="1" data-prefer-inline="1">
+				<ul class="mc-dark-hero-checks">
+					<li>Part 1: 1-Day Intensive Theory + Hands-On Dry Lab (West London W7 1LL)</li>
+					<li>Part 2: Supervised Live Bloods With Real Patients in NHS Settings</li>
+					<li><?php echo esc_html( $s['ukrlp_number'] ); ?> &amp; Skills for Health NOS Accepted</li>
+					<li>100% Written Satisfaction Guarantee (Full Refund + £25 Travel)</li>
+				</ul>
+
+				<div class="mc-hero-cta-row" style="margin-top:26px;">
+					<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
 						Reserve Your Seat &rarr;
 					</a>
-					<a href="#featured-courses" class="mc-btn mc-btn-outline mc-btn-lg">
+					<a href="#featured-courses" class="mc-btn mc-btn-dark-outline mc-btn-lg">
 						View Courses (£187 / £227)
 					</a>
 				</div>
 
-				<div class="mc-hero-tags">
-					<span>Quick Links:</span>
-					<?php foreach ( $courses as $c ) : ?>
-						<a href="<?php echo esc_url( $c['permalink'] ); ?>" class="mc-hero-tag-pill">
-							<?php echo esc_html( $c['short_title'] ); ?> (<?php echo esc_html( $c['price_fmt'] ); ?>)
-						</a>
-					<?php endforeach; ?>
-					<a href="<?php echo esc_url( mc_get_page_url( 'images-gallery' ) ); ?>" class="mc-hero-tag-pill">Images Gallery</a>
+				<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;">
+					<a href="<?php echo esc_url( mc_get_page_url( 'fake-trainer' ) ); ?>" class="mc-hero-warn-link">⚠ Security Notice: Beware of Fake Trainers &rarr;</a>
 				</div>
 			</div>
 
-			<!-- Right Floating Certification Card -->
-			<div class="mc-hero-card">
-				<span class="mc-hero-card-kicker">NHS Practising Trainers · Est. 2005</span>
-				<h2>Fast-Track Phlebotomy Certification</h2>
-				<ul class="mc-hero-card-list">
-					<li>Part 1: 1-Day Theory + Hands-On Dry Lab (London W7 1LL)</li>
-					<li>Part 2: Supervised Live Bloods With Real Patients in NHS Settings</li>
-					<li><?php echo esc_html( $s['ukrlp_number'] ); ?> &amp; Skills for Health NOS Accepted</li>
-					<li>100% Iron-Clad Satisfaction Guarantee (+ £25 Travel)</li>
-				</ul>
-				<div class="mc-hero-card-stats">
-					<div>
-						<strong>99.6%</strong>
-						<span>Verified Pass Rate</span>
-					</div>
-					<div>
-						<strong>20+ Yrs</strong>
-						<span>London Since 2005</span>
+			<!-- Right Column: Primary Training Video + Second Video Review Right at Top! -->
+			<div class="mc-hero-video-stack">
+				<!-- Video 1: Primary Phlebotomy Training Video -->
+				<div class="mc-yt-facade mc-media-dark-grade mc-hero-vid-primary" data-yt-id="<?php echo esc_attr( $hero_video_1['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $hero_video_1['title'] ); ?>">
+					<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $hero_video_1['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $hero_video_1['title'] ); ?>">
+					<div class="mc-yt-overlay">
+						<span class="mc-video-top-pill">▶ WATCH NHS TRAINING &amp; COURSE OVERVIEW</span>
+						<span class="mc-play-btn">▶</span>
+						<div class="mc-video-caption">
+							<strong><?php echo esc_html( $hero_video_1['title'] ); ?></strong>
+							<span>PLAY PRIMARY TRAINING VIDEO &rarr;</span>
+						</div>
 					</div>
 				</div>
-				<a href="#book-now" class="mc-btn mc-btn-primary mc-btn-block" data-open-booking="1" data-prefer-inline="1">
-					Reserve Your Seat &rarr;
-				</a>
+
+				<!-- Video 2: Second Video Review Positioned Right at Start/Top -->
+				<div class="mc-hero-vid-second-card">
+					<div class="mc-yt-facade mc-media-dark-grade mc-hero-vid-thumb" data-yt-id="<?php echo esc_attr( $hero_video_2['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $hero_video_2['title'] ); ?>">
+						<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $hero_video_2['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $hero_video_2['title'] ); ?>">
+						<div class="mc-yt-overlay mc-yt-overlay-sm">
+							<span class="mc-play-btn mc-play-btn-xs">▶</span>
+						</div>
+					</div>
+					<div class="mc-hero-vid-second-meta">
+						<span class="mc-pill-emerald" style="font-size:10px;padding:3px 9px;margin-bottom:6px;">★ TOP GRADUATE VIDEO REVIEW</span>
+						<strong><?php echo esc_html( $hero_video_2['title'] ); ?></strong>
+						<span><?php echo esc_html( $hero_video_2['subtitle'] ?? 'Verified NHS Graduate Story · Click to Play' ); ?></span>
+					</div>
+				</div>
 			</div>
 		</div>
 
-		<!-- Client-Requested 4-Stat Proof Bar -->
-		<div class="mc-stats-bar">
+		<!-- High-Contrast 4-Stat Proof Bar -->
+		<div class="mc-stats-bar mc-stats-bar-dark">
 			<div class="mc-stat-cell">
 				<strong>10,000+</strong>
 				<span>Enrolled Students</span>
@@ -105,7 +118,7 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 				<span>London Training Since 2005</span>
 			</div>
 			<div class="mc-stat-cell">
-				<strong>4.9 ★</strong>
+				<strong><?php echo esc_html( $rev_summary['rating'] ); ?> ★</strong>
 				<span>Student Satisfaction Rating</span>
 			</div>
 		</div>
@@ -118,19 +131,19 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 		<h2>Accredited &amp; Recognised Across <span>NHS &amp; UK Healthcare</span><br>Standards Since 2005</h2>
 		<div class="mc-accred-grid">
 			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#005EB8;"></span>
+				<span class="mc-accred-dot" style="background:#0C8870;"></span>
 				<div><strong>UKRLP</strong><span><?php echo esc_html( $s['ukrlp_number'] ); ?></span></div>
 			</div>
 			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#003087;"></span>
+				<span class="mc-accred-dot" style="background:#007F3B;"></span>
 				<div><strong>Skills for Health</strong><span>National Standards</span></div>
 			</div>
 			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#007F3B;"></span>
+				<span class="mc-accred-dot" style="background:#064E40;"></span>
 				<div><strong>The CPD</strong><span>Certification Service</span></div>
 			</div>
 			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#005EB8;"></span>
+				<span class="mc-accred-dot" style="background:#0C8870;"></span>
 				<div><strong>Live Bloods</strong><span>NHS Real Patients</span></div>
 			</div>
 			<div class="mc-accred-card">
@@ -145,10 +158,9 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 	</div>
 </section>
 
-<!-- 3. CHECK YOUR ELIGIBILITY + FEATURED CAREER-READY PHLEBOTOMY COURSES -->
+<!-- 3. ELIGIBILITY CHECKER + FEATURED CAREER-READY PHLEBOTOMY COURSES -->
 <section class="mc-section mc-section-surface" id="featured-courses">
 	<div class="mc-container">
-		<!-- Instant Interactive Eligibility Checker (Upgraded From Classic Maxis Tool) -->
 		<div class="mc-elig-card">
 			<div class="mc-elig-head">
 				<div>
@@ -177,7 +189,7 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 			<div>
 				<span class="mc-section-kicker">In-Clinic London Training</span>
 				<h2>Featured Career-Ready Phlebotomy Courses</h2>
-				<p>Delivered face-to-face at 59A Greenford Avenue, London W7 1LL — pick your pathway and reserve your seat online.</p>
+				<p>Delivered face-to-face at 59A Greenford Avenue, London W7 1LL — choose your pathway and reserve your seat online.</p>
 			</div>
 			<a href="<?php echo esc_url( $courses_url ); ?>" class="mc-btn mc-btn-primary">View All Courses &rarr;</a>
 		</div>
@@ -208,7 +220,7 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 
 						<div class="mc-fc-rating-row">
 							<div><strong style="color:#0F172A;">5.0</strong> <span class="mc-stars">★★★★★</span> <span style="color:#64748B;">(Verified Graduates)</span></div>
-							<span style="color:#005EB8;font-weight:600;">Max 10 / Session</span>
+							<span style="color:#007F3B;font-weight:700;">Max 10 / Session</span>
 						</div>
 
 						<div class="mc-fc-footer">
@@ -230,65 +242,48 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 	</div>
 </section>
 
-<!-- 4. REAL HOSPITAL & CLINIC OUTCOMES + MAIN FEATURED CLIENT YOUTUBE VIDEO -->
-<section class="mc-section">
+<!-- 4. CONSOLIDATED DARK-CONTRAST VIDEO GALLERY SECTION (Moved to Homepage) -->
+<?php if ( ! empty( $more_vid_revs ) ) : ?>
+<section class="mc-section mc-section-dark" id="video-testimonials">
 	<div class="mc-container">
-		<div class="mc-spotlight-card">
+		<div class="mc-section-head-split">
 			<div>
-				<span class="mc-spotlight-pill">NHS Practitioner Faculty</span>
-				<h2>Real Hospital &amp; Clinic Outcomes</h2>
-				<p>
-					Aside from NHS in-house training, Maxis Healthcare is the only organisation delivering true, hands-on phlebotomy instruction with real patients during live blood-drawing sessions within NHS settings.
-				</p>
-				<p>
-					Our experienced NHS trainers support you from your very first day of mannequin dry lab training all the way to securing a role as a competent phlebotomist — including interview guidance for NHS roles.
-				</p>
-				<div class="mc-spotlight-stats">
-					<div>
-						<strong>99.6%</strong>
-						<span>Verified Graduate Pass Rate</span>
-					</div>
-					<div>
-						<strong>20+ Yrs</strong>
-						<span>Training in London Since 2005</span>
-					</div>
-				</div>
+				<span class="mc-section-kicker mc-kicker-light">Consolidated Video Gallery · Real Graduate Proof</span>
+				<h2 style="color:#FFFFFF;">Watch More Phlebotomy Graduate Stories</h2>
+				<p style="color:#94A3B8;">Hear directly from nurses, doctors, and beginners who qualified at our West London clinic.</p>
 			</div>
+			<a href="<?php echo esc_url( mc_get_page_url( 'testimonials' ) ); ?>" class="mc-btn mc-btn-dark-outline">View All Testimonials &rarr;</a>
+		</div>
 
-			<!-- Main Featured Client YouTube Video (Click-to-Play Facade) -->
-			<div class="mc-yt-facade mc-yt-featured" data-yt-id="<?php echo esc_attr( $videos['featured']['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $videos['featured']['title'] ); ?>">
-				<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $videos['featured']['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $videos['featured']['title'] ); ?>" loading="lazy">
-				<div class="mc-yt-overlay">
-					<span class="mc-video-top-pill">NHS TEACHERS &amp; COURSE OVERVIEW</span>
-					<span class="mc-play-btn">▶</span>
-					<div class="mc-video-caption">
-						<strong>WATCH MAXIS TRAINING VIDEO</strong>
-						<span>CLICK TO PLAY IN PAGE &rarr;</span>
+		<div class="mc-video-grid">
+			<?php foreach ( $more_vid_revs as $vid ) : ?>
+				<div class="mc-yt-card mc-yt-card-dark">
+					<div class="mc-yt-facade mc-media-dark-grade" data-yt-id="<?php echo esc_attr( $vid['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $vid['title'] ); ?>">
+						<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $vid['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $vid['title'] ); ?>" loading="lazy">
+						<div class="mc-yt-overlay mc-yt-overlay-sm">
+							<span class="mc-play-btn mc-play-btn-sm">▶</span>
+						</div>
+					</div>
+					<div class="mc-yt-card-body">
+						<strong><?php echo esc_html( $vid['title'] ); ?></strong>
+						<span><?php echo esc_html( $vid['subtitle'] ?? 'Maxis Healthcare · Verified Graduate Video' ); ?></span>
 					</div>
 				</div>
-			</div>
+			<?php endforeach; ?>
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
-<!-- 5. PHLEBOTOMY TRAINING LONDON — AUTHENTIC MAXIS HEALTHCARE OVERVIEW -->
+<!-- 5. PHLEBOTOMY TRAINING LONDON — AUTHENTIC MAXIS OVERVIEW -->
 <section class="mc-section mc-section-surface" id="phlebotomy-london">
 	<div class="mc-container">
 		<div class="mc-editorial-card">
 			<div class="mc-editorial-head">
-				<span class="mc-section-kicker">West London Specialist Clinic</span>
+				<span class="mc-section-kicker">West London Specialist Clinic · Est. 2005</span>
 				<h2>Phlebotomy Training London</h2>
 				<p class="mc-editorial-lead">
-					Maxis Healthcare has been providing Phlebotomy Training Courses in London for over seventeen years. Based in West London, we offer some of the highest-quality phlebotomy training available — supporting you from the beginning of your training all the way to securing a role as a competent phlebotomist, including guidance for future NHS interviews.
-				</p>
-			</div>
-
-			<div class="mc-editorial-cols">
-				<p>
-					With Maxis Healthcare, you don’t need any previous medical qualifications or experience to become a skilled phlebotomist. Once you obtain the required documentation, you will gain hands-on experience in the workplace. Phlebotomy remains a highly sought-after role within the clinical field, and Maxis Healthcare is committed to helping you enter it with confidence.
-				</p>
-				<p>
-					Our comprehensive Phlebotomy training courses cover the full range of competency skills set by the NHS. Our highly skilled and experienced tutors use interactive training methods to keep students engaged and involved — supporting every trainee with patience and dedication to confidently develop this valuable clinical skill.
+					Aside from NHS in-house training, Maxis Healthcare is the only organisation delivering true, hands-on phlebotomy instruction with real patients during live blood-drawing sessions within NHS settings — supporting you from day one through NHS interview preparation.
 				</p>
 			</div>
 
@@ -297,10 +292,10 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 					<span class="mc-fc-cat">Medical Background Pathway · £187</span>
 					<h3>For Medical Background Students</h3>
 					<p>
-						Suitable for those with prior healthcare experience and knowledge — including Nurses, Paramedics, Doctors, Overseas Medical Graduates, Pharmacists, Laboratory Staff, Biomedical Scientists, and Medical Professionals from abroad outside the UK.
+						Suitable for Nurses, Paramedics, Doctors, Overseas Medical Graduates, Pharmacists, Laboratory Staff, Biomedical Scientists, and Healthcare Professionals seeking fast-track UK venepuncture certification.
 					</p>
 					<?php if ( ! empty( $courses[0] ) ) : ?>
-						<a href="<?php echo esc_url( $courses[0]['permalink'] ); ?>" class="mc-link-arrow">View Medical Background Course &rarr;</a>
+						<a href="<?php echo esc_url( $courses[0]['permalink'] ); ?>" class="mc-link-arrow">Explore Medical Background Course &rarr;</a>
 					<?php endif; ?>
 				</div>
 
@@ -308,10 +303,10 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 					<span class="mc-fc-cat">Zero Experience Pathway · £227</span>
 					<h3>For Non-Medical Background Students</h3>
 					<p>
-						Specially designed for candidates with no prior medical experience. Runs over one full day covering theory, legal standards, infection control, health &amp; safety, and extensive hands-on mannequin practice — followed by Live Blood Sessions with real patients to earn your Certificate of Competence.
+						Specially designed for complete beginners with zero prior medical experience. Covers NHS theory, infection control, health &amp; safety, and extensive mannequin practice — followed by supervised Live Bloods with real patients.
 					</p>
 					<?php if ( ! empty( $courses[1] ) ) : ?>
-						<a href="<?php echo esc_url( $courses[1]['permalink'] ); ?>" class="mc-link-arrow">View Non-Medical Beginners Course &rarr;</a>
+						<a href="<?php echo esc_url( $courses[1]['permalink'] ); ?>" class="mc-link-arrow">Explore Non-Medical Beginners Course &rarr;</a>
 					<?php endif; ?>
 				</div>
 			</div>
@@ -319,50 +314,43 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 			<div class="mc-editorial-foot">
 				<div>
 					<strong>Ready to start a new career and get certified?</strong>
-					<div style="font-size:13.5px;color:#64748B;">Kay Griffiths (Principal) &amp; Dr. S. A. Cheema (Course Director) · <a href="<?php echo esc_url( mc_get_page_url( 'what-is-phlebotomy' ) ); ?>" style="font-weight:700;">Read: What is Phlebotomy &amp; Career Guide &rarr;</a></div>
+					<div style="font-size:13.5px;color:#64748B;">Kay Griffiths (Principal) &amp; Dr. S. A. Cheema (Course Director) · <a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>" style="font-weight:700;">Read Our Phlebotomy Career Guides &rarr;</a></div>
 				</div>
-				<a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
-					Click Here To Book The Course &rarr;
+				<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
+					Book Your Clinic Slot &rarr;
 				</a>
 			</div>
 		</div>
 	</div>
 </section>
 
-<!-- 6. 100% IRON-CLAD SATISFACTION GUARANTEE (WITH AUTHENTIC CERTIFICATE IMAGE) -->
-<section class="mc-section" id="guarantee">
+<!-- 6. DARK-CONTRAST 100% IRON-CLAD SATISFACTION GUARANTEE -->
+<section class="mc-section mc-section-dark" id="guarantee">
 	<div class="mc-container">
-		<div class="mc-guarantee-box">
+		<div class="mc-guarantee-box mc-guarantee-box-dark">
 			<div>
-				<span class="mc-spotlight-pill">An Industry First · 99.6% Pass Rate</span>
-				<h2 style="font-size:clamp(26px,3vw,36px);margin-bottom:14px;">100% Iron-Clad Satisfaction Guarantee</h2>
-				<p class="mc-guarantee-quote">
-					“If, by 12PM noon on the 1st day of training, you believe you’ve made a mistake &amp; that you don’t belong here or are otherwise disappointed, FOR ANY REASON we’ll refund your fees in full — <strong>PLUS £25 in documented travel expenses.</strong>”
+				<span class="mc-pill-emerald" style="margin-bottom:14px;">AN INDUSTRY FIRST · 99.6% PASS RATE</span>
+				<h2 style="font-size:clamp(26px,3vw,36px);margin-bottom:14px;color:#FFFFFF;">100% Iron-Clad Satisfaction Guarantee</h2>
+				<p class="mc-guarantee-quote" style="color:#E2E8F0;">
+					“If, by 12PM noon on the 1st day of training, you believe you’ve made a mistake &amp; that you don’t belong here or are otherwise disappointed, FOR ANY REASON we’ll refund your fees in full — <strong style="color:#FFFFFF;">PLUS £25 in documented travel expenses.</strong>”
 				</p>
-				<p style="font-size:13.5px;color:#475569;font-weight:600;margin:0;">
+				<p style="font-size:13.5px;color:#94A3B8;font-weight:600;margin:0 0 18px;">
 					Kay Griffiths (Principal) &amp; Dr. Shahbaz A. Cheema (Course Director) · 59A Greenford Avenue, London W7 1LL
 				</p>
 
-				<ul class="mc-guarantee-checks">
-					<li><span class="mc-check-circle">✓</span>Zero Financial Risk — Complete Peace of Mind</li>
-					<li><span class="mc-check-circle">✓</span>Authentic Skills for Health NOS Certificate</li>
-					<li><span class="mc-check-circle">✓</span>Direct Supervision by NHS Phlebotomy Trainers</li>
-					<li><span class="mc-check-circle">✓</span>Flexible Clinic Date Rescheduling</li>
-				</ul>
-
 				<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
-					<a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
-						Reserve Your Seat Risk-Free &rarr;
+					<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
+						Reserve Risk-Free Today &rarr;
 					</a>
-					<a href="<?php echo esc_url( mc_get_page_url( '100-guarantee' ) ); ?>" class="mc-btn mc-btn-outline mc-btn-sm">
+					<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-sm">
 						Read Full Written Guarantee
 					</a>
-					<div style="display:flex;gap:10px;align-items:center;">
+					<div style="display:flex;gap:8px;align-items:center;">
 						<?php if ( $ukrlp_img ) : ?>
-							<img src="<?php echo esc_url( $ukrlp_img ); ?>" alt="UKRLP Reg. 10029319" style="height:44px;background:#fff;padding:4px 8px;border:1px solid #E2E8F0;border-radius:8px;">
+							<img src="<?php echo esc_url( $ukrlp_img ); ?>" alt="UKRLP 10029319" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
 						<?php endif; ?>
 						<?php if ( $sfh_img ) : ?>
-							<img src="<?php echo esc_url( $sfh_img ); ?>" alt="Skills for Health NOS" style="height:44px;background:#fff;padding:4px 8px;border:1px solid #E2E8F0;border-radius:8px;">
+							<img src="<?php echo esc_url( $sfh_img ); ?>" alt="Skills for Health NOS" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
 						<?php endif; ?>
 					</div>
 				</div>
@@ -370,14 +358,14 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 
 			<div class="mc-cert-wrap">
 				<?php if ( $guar_cert_img ) : ?>
-					<img src="<?php echo esc_url( $guar_cert_img ); ?>" alt="100% Iron-Clad Satisfaction Guarantee Certificate — Maxis Healthcare" class="mc-cert-img">
+					<img src="<?php echo esc_url( $guar_cert_img ); ?>" alt="100% Iron-Clad Satisfaction Guarantee Certificate" class="mc-cert-img">
 				<?php endif; ?>
 			</div>
 		</div>
 	</div>
 </section>
 
-<!-- 7. RESERVE YOUR SEAT — DEDICATED LIVE CLINIC BOOKING SECTION -->
+<!-- 7. RESERVE YOUR SEAT — STREAMLINED LIVE CLINIC BOOKING SECTION -->
 <section class="mc-section mc-section-surface" id="book-now">
 	<div class="mc-container">
 		<div class="mc-booking-section-grid">
@@ -385,10 +373,10 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 				<span class="mc-section-kicker">Direct London Clinic Booking</span>
 				<h2 style="font-size:clamp(26px,3vw,34px);margin-bottom:12px;">Reserve Your Seat</h2>
 				<p style="color:#475569;margin-bottom:14px;">
-					All training is taught face-to-face at our London clinic (59A Greenford Avenue, W7 1LL — 3–5 mins from Elizabeth Line Hanwell Station). Click <strong>Select Date &amp; Time</strong> in the form to choose an open slot and proceed securely via PayPal.
+					Train face-to-face at <strong>59A Greenford Avenue, London W7 1LL</strong> (3–5 mins walk from Hanwell Station, Elizabeth Line). Pick an open clinic session below or click <strong>Select Date &amp; Time</strong> in the form.
 				</p>
 
-				<h3 style="font-size:16px;color:#003087;margin:22px 0 8px;">Next Open Clinic Sessions</h3>
+				<h3 style="font-size:16px;color:#064E40;margin:22px 0 8px;">Next Open Clinic Sessions</h3>
 				<?php if ( ! empty( $upcoming ) ) : ?>
 					<div class="mc-upcoming-list">
 						<?php foreach ( $upcoming as $slot ) : ?>
@@ -421,7 +409,7 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 						'course_id' => 0,
 						'context'   => 'home_booking_section',
 						'title'     => 'Reserve Your Seat',
-						'subtitle'  => 'Choose your course, click Select Date & Time, and hold your clinic seat.',
+						'subtitle'  => 'Choose course, click Select Date & Time, and proceed via PayPal.',
 					)
 				);
 				?>
@@ -430,53 +418,20 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 	</div>
 </section>
 
-<!-- 8. REAL VIDEO TESTIMONIALS (MANAGED IN WP ADMIN -> CLINIC BOOKINGS -> TESTIMONIALS) -->
-<?php if ( ! empty( $videos['testimonials'] ) ) : ?>
-<section class="mc-section" id="video-testimonials">
+<!-- 8. CONSOLIDATED DARK-GRADED IMAGES GALLERY (Moved to Homepage + Full-Size Lightbox) -->
+<?php if ( ! empty( $gallery_imgs ) ) : ?>
+<section class="mc-section mc-section-dark" id="clinic-gallery">
 	<div class="mc-container">
 		<div class="mc-section-head">
-			<span class="mc-section-kicker">Real Student Stories on Video</span>
-			<h2>Watch Our Phlebotomy Graduate Video Testimonials</h2>
-			<p>Hear directly from Maxis Healthcare graduates about our London classroom training, NHS trainers, and live bloods sessions.</p>
-		</div>
-
-		<div class="mc-video-grid">
-			<?php foreach ( $videos['testimonials'] as $vid ) : ?>
-				<div class="mc-yt-card">
-					<div class="mc-yt-facade" data-yt-id="<?php echo esc_attr( $vid['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $vid['title'] ); ?>">
-						<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $vid['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $vid['title'] ); ?>" loading="lazy">
-						<div class="mc-yt-overlay mc-yt-overlay-sm">
-							<span class="mc-play-btn mc-play-btn-sm">▶</span>
-						</div>
-					</div>
-					<div class="mc-yt-card-body">
-						<strong><?php echo esc_html( $vid['title'] ); ?></strong>
-						<span><?php echo esc_html( $vid['subtitle'] ?? 'Maxis Healthcare · Verified Graduate Video' ); ?></span>
-					</div>
-				</div>
-			<?php endforeach; ?>
-		</div>
-	</div>
-</section>
-<?php endif; ?>
-
-<!-- 9. PHLEBOTOMY IMAGES GALLERY PREVIEW (DASHBOARD-MANAGED + LIGHTBOX) -->
-<?php if ( ! empty( $gallery_imgs ) ) : ?>
-<section class="mc-section mc-section-surface" id="clinic-gallery">
-	<div class="mc-container">
-		<div class="mc-section-head-split">
-			<div>
-				<span class="mc-section-kicker">Inside Our West London Clinic</span>
-				<h2>Phlebotomy Images Gallery</h2>
-				<p>Click any photo to view full size in Lightbox.</p>
-			</div>
-			<a href="<?php echo esc_url( mc_get_page_url( 'images-gallery' ) ); ?>" class="mc-btn mc-btn-outline">View Full Gallery &rarr;</a>
+			<span class="mc-section-kicker mc-kicker-light">Inside Our West London Clinic</span>
+			<h2 style="color:#FFFFFF;">Phlebotomy Training Images Gallery</h2>
+			<p style="color:#94A3B8;">Real classroom &amp; hands-on dry lab sessions — click any image to expand full size in Lightbox.</p>
 		</div>
 
 		<div class="mc-gallery-grid">
-			<?php foreach ( array_slice( $gallery_imgs, 0, 8 ) as $idx => $img ) : ?>
-				<button type="button" class="mc-gallery-item" data-lightbox-index="<?php echo esc_attr( (string) $idx ); ?>" data-lightbox-src="<?php echo esc_url( $img['full'] ); ?>" data-lightbox-caption="<?php echo esc_attr( $img['caption'] ); ?>">
-					<img src="<?php echo esc_url( $img['thumb'] ); ?>" alt="<?php echo esc_attr( $img['caption'] ); ?>" loading="lazy">
+			<?php foreach ( $gallery_imgs as $idx => $img ) : ?>
+				<button type="button" class="mc-gallery-item mc-media-dark-grade" data-lightbox-index="<?php echo esc_attr( (string) $idx ); ?>" data-lightbox-src="<?php echo esc_url( $img['full'] ); ?>" data-lightbox-caption="<?php echo esc_attr( $img['caption'] ); ?>">
+					<img src="<?php echo esc_url( $img['thumb'] ); ?>" alt="<?php echo esc_attr( $img['caption'] ?: 'Maxis Healthcare Phlebotomy Training' ); ?>" loading="lazy">
 					<span class="mc-gallery-zoom" aria-hidden="true">⤢</span>
 					<?php if ( ! empty( $img['caption'] ) ) : ?>
 						<span class="mc-gallery-cap"><?php echo esc_html( $img['caption'] ); ?></span>
@@ -488,7 +443,7 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 </section>
 <?php endif; ?>
 
-<!-- 10. VERIFIED GRADUATE TESTIMONIALS — GOOGLE REVIEWS CAROUSEL (FIXED ALIGNMENT) -->
+<!-- 9. VERIFIED GRADUATE TESTIMONIALS — GOOGLE REVIEWS CAROUSEL -->
 <section class="mc-section" id="reviews">
 	<div class="mc-container">
 		<div class="mc-section-head">
@@ -497,10 +452,8 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 			<p>Real feedback from nurses, doctors, career changers, and newly certified NHS phlebotomists trained in London.</p>
 		</div>
 
-		<?php $rev_summary = mc_get_reviews_summary(); ?>
 		<div class="mc-greviews-slider-wrap">
 			<div class="mc-greviews-layout">
-				<!-- Left Google Reviews Summary Card (Matched Height) -->
 				<div class="mc-greviews-summary">
 					<span class="mc-greviews-thumb" aria-hidden="true">👍</span>
 					<div style="padding-top:16px;">
@@ -516,7 +469,6 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 					</div>
 				</div>
 
-				<!-- Right 3-Card Reviews Track -->
 				<div class="mc-greviews-track">
 					<?php foreach ( $testimonials as $rev ) : ?>
 						<?php
@@ -547,7 +499,6 @@ $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/course
 				</div>
 			</div>
 
-			<!-- Centered Controls Below Full Aligned Row -->
 			<div class="mc-carousel-controls">
 				<button type="button" class="mc-carousel-btn mc-rev-prev" aria-label="Previous reviews">&lsaquo;</button>
 				<div class="mc-carousel-dots"></div>

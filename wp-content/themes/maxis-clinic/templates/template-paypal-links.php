@@ -31,9 +31,9 @@ $links = mc_get_paypal_links( true );
 				<div class="mc-paypal-item">
 					<div>
 						<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px;">
-							<h2 style="font-size:19px;margin:0;color:#003087;"><?php echo esc_html( $lk['label'] ); ?></h2>
+							<h2 style="font-size:19px;margin:0;color:#064E40;"><?php echo esc_html( $lk['label'] ); ?></h2>
 							<?php if ( ! empty( $lk['amount'] ) ) : ?>
-								<strong style="font-size:22px;color:#005EB8;white-space:nowrap;">£<?php echo esc_html( $lk['amount'] ); ?></strong>
+								<strong style="font-size:22px;color:#0C8870;white-space:nowrap;">£<?php echo esc_html( $lk['amount'] ); ?></strong>
 							<?php endif; ?>
 						</div>
 						<?php if ( ! empty( $lk['note'] ) ) : ?>

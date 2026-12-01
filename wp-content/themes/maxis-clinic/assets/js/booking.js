@@ -390,13 +390,20 @@
           var d = res.data;
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({
-            event: 'booking_lead_submitted',
+            event: 'course_booking',
             booking_ref: d.booking_ref,
             course_name: d.course_title,
             value: d.course_price || 0,
             currency: 'GBP',
             clinic_date: d.booking_date,
             clinic_time: d.booking_time
+          });
+          window.dataLayer.push({
+            event: 'booking_lead_submitted',
+            booking_ref: d.booking_ref,
+            course_name: d.course_title,
+            value: d.course_price || 0,
+            currency: 'GBP'
           });
           if (typeof window.gtag === 'function' && CFG.adsConversionId && CFG.adsLabel) {
             window.gtag('event', 'conversion', {
@@ -738,6 +745,99 @@
           }
         });
       }
+    });
+  });
+
+  /* =========================================================================
+   * 10. PPC LANDING PAGE: QUICK BROCHURE FORM, SCHEDULE FILTER & MICRO-EVENTS
+   * ========================================================================= */
+  var ppcForm = document.getElementById('mc-ppc-brochure-form');
+  if (ppcForm) {
+    ppcForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('mc-ppc-error');
+      var okEl = document.getElementById('mc-ppc-success');
+      var btn = document.getElementById('mc-ppc-submit');
+      if (errEl) { errEl.textContent = ''; errEl.classList.remove('is-visible'); }
+      if (okEl) okEl.hidden = true;
+
+      var setVal = function (n, v) {
+        var el = ppcForm.querySelector('input[name="' + n + '"]');
+        if (el) el.value = v || '';
+      };
+      setVal('source_page_url', window.location.href);
+      setVal('source_page_title', document.title);
+      setVal('utm_source', ppcData.utm_source);
+      setVal('utm_medium', ppcData.utm_medium);
+      setVal('utm_campaign', ppcData.utm_campaign);
+      setVal('utm_term', ppcData.utm_term);
+      setVal('utm_content', ppcData.utm_content);
+      setVal('gclid', ppcData.gclid);
+      setVal('fbclid', ppcData.fbclid);
+
+      var orig = btn ? btn.textContent : 'Get Course Dates & Brochure →';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Course Dates...'; }
+
+      var fd = new FormData(ppcForm);
+      fd.append('action', 'mc_submit_ppc_brochure');
+      fd.append('nonce', CFG.nonce || '');
+
+      fetch(CFG.ajaxUrl, { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          if (!res || !res.success) {
+            if (errEl) {
+              errEl.textContent = (res && res.data && res.data.message) ? res.data.message : 'Please check all required fields.';
+              errEl.classList.add('is-visible');
+            }
+            return;
+          }
+          ppcForm.reset();
+          if (okEl) {
+            okEl.textContent = '✓ ' + (res.data.message || 'Course dates & brochure sent!');
+            okEl.hidden = false;
+          }
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'generate_lead', form_type: 'ppc_brochure', lead_ref: res.data.ref || '' });
+          if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: 'PPC Brochure Request' });
+        })
+        .catch(function () {
+          if (btn) { btn.disabled = false; btn.textContent = orig; }
+          if (errEl) {
+            errEl.textContent = 'Network error. Please call ' + (CFG.clinicPhone || '0203 004 9772') + '.';
+            errEl.classList.add('is-visible');
+          }
+        });
+    });
+  }
+
+  // Filterable Upcoming Dates table on PPC page.
+  var filterBtns = document.querySelectorAll('.mc-ppc-filter');
+  if (filterBtns.length) {
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-filter') || 'all';
+        filterBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        document.querySelectorAll('.mc-ppc-table tbody tr[data-row-type]').forEach(function (tr) {
+          var rowType = tr.getAttribute('data-row-type');
+          tr.classList.toggle('is-filtered-out', target !== 'all' && rowType !== target);
+        });
+      });
+    });
+  }
+
+  // Micro-conversion tracking: tel_click & whatsapp_click for GTM / GA4.
+  document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: 'tel_click', phone_number: a.getAttribute('href') });
+    });
+  });
+  document.querySelectorAll('a[href*="wa.me"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: 'whatsapp_click', link_url: a.getAttribute('href') });
     });
   });
 })();

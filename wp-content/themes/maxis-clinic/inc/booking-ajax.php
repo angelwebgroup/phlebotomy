@@ -280,7 +280,7 @@ function mc_ajax_submit_contact() {
 	$admin_email = ! empty( $s['admin_notify_email'] ) ? $s['admin_notify_email'] : get_option( 'admin_email' );
 	$subject     = sprintf( '[Contact Enquiry %s] %s — %s', $ref, $name, $topic );
 	$body        = '<div style="font-family:Arial,sans-serif;max-width:600px;color:#1e293b;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">'
-		. '<div style="background:#005EB8;color:#fff;padding:18px 22px;"><h2 style="margin:0;font-size:18px;">New Contact Page Enquiry</h2><p style="margin:4px 0 0;font-size:13px;">Ref: ' . esc_html( $ref ) . '</p></div>'
+		. '<div style="background:#0C8870;color:#fff;padding:18px 22px;"><h2 style="margin:0;font-size:18px;">New Contact Page Enquiry</h2><p style="margin:4px 0 0;font-size:13px;">Ref: ' . esc_html( $ref ) . '</p></div>'
 		. '<div style="padding:20px 22px;font-size:14px;line-height:1.6;">'
 		. '<p><strong>Name:</strong> ' . esc_html( $name ) . '<br>'
 		. '<strong>Email:</strong> ' . esc_html( $email ) . '<br>'
@@ -301,6 +301,118 @@ function mc_ajax_submit_contact() {
 }
 add_action( 'wp_ajax_mc_submit_contact', 'mc_ajax_submit_contact' );
 add_action( 'wp_ajax_nopriv_mc_submit_contact', 'mc_ajax_submit_contact' );
+
+/* =========================================================================
+ * 2C. FRONTEND AJAX: PPC Landing Quick Brochure & Dates Lead Capture
+ * ========================================================================= */
+
+function mc_ajax_submit_ppc_brochure() {
+	global $wpdb;
+
+	check_ajax_referer( 'mc_booking_nonce', 'nonce' );
+
+	$hp = isset( $_POST['mc_ppc_hp'] ) ? trim( (string) wp_unslash( $_POST['mc_ppc_hp'] ) ) : '';
+	if ( '' !== $hp ) {
+		wp_send_json_error( array( 'message' => 'Spam check failed.' ), 400 );
+	}
+
+	$name     = sanitize_text_field( (string) wp_unslash( $_POST['ppc_name'] ?? '' ) );
+	$email    = sanitize_email( (string) wp_unslash( $_POST['ppc_email'] ?? '' ) );
+	$phone    = sanitize_text_field( (string) wp_unslash( $_POST['ppc_phone'] ?? '' ) );
+	$location = sanitize_text_field( (string) wp_unslash( $_POST['ppc_location'] ?? 'London (W7 1LL)' ) );
+
+	$source_page_url   = esc_url_raw( (string) wp_unslash( $_POST['source_page_url'] ?? '' ) );
+	$source_page_title = sanitize_text_field( (string) wp_unslash( $_POST['source_page_title'] ?? 'PPC Landing Page' ) );
+	$utm_source        = sanitize_text_field( (string) wp_unslash( $_POST['utm_source'] ?? '' ) );
+	$utm_medium        = sanitize_text_field( (string) wp_unslash( $_POST['utm_medium'] ?? '' ) );
+	$utm_campaign      = sanitize_text_field( (string) wp_unslash( $_POST['utm_campaign'] ?? '' ) );
+	$utm_term          = sanitize_text_field( (string) wp_unslash( $_POST['utm_term'] ?? '' ) );
+	$utm_content       = sanitize_text_field( (string) wp_unslash( $_POST['utm_content'] ?? '' ) );
+	$gclid             = sanitize_text_field( (string) wp_unslash( $_POST['gclid'] ?? '' ) );
+	$fbclid            = sanitize_text_field( (string) wp_unslash( $_POST['fbclid'] ?? '' ) );
+
+	if ( '' === $name || strlen( $name ) < 2 ) {
+		wp_send_json_error( array( 'message' => 'Please enter your full name.' ), 422 );
+	}
+	if ( ! is_email( $email ) ) {
+		wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ), 422 );
+	}
+	if ( '' === $phone || strlen( preg_replace( '/\D+/', '', $phone ) ) < 7 ) {
+		wp_send_json_error( array( 'message' => 'Please enter a valid UK phone number.' ), 422 );
+	}
+
+	$ref = 'PPC-' . gmdate( 'ymd' ) . '-' . wp_rand( 1000, 9999 );
+	$wpdb->insert(
+		mc_table_bookings(),
+		array(
+			'booking_ref'       => $ref,
+			'course_id'         => 0,
+			'course_title'      => 'PPC Brochure & Dates Lead (' . $location . ')',
+			'course_price'      => 0.00,
+			'slot_id'           => 0,
+			'booking_date'      => current_time( 'Y-m-d' ),
+			'booking_time'      => 'Callback / Brochure Request',
+			'student_name'      => $name,
+			'student_email'     => $email,
+			'student_phone'     => $phone,
+			'notes'             => 'Preferred Location: ' . $location,
+			'payment_status'    => 'pay_later',
+			'lead_status'       => 'new',
+			'source_page_url'   => $source_page_url,
+			'source_page_title' => $source_page_title,
+			'source_context'    => 'ppc_brochure_form',
+			'utm_source'        => $utm_source,
+			'utm_medium'        => $utm_medium,
+			'utm_campaign'      => $utm_campaign,
+			'utm_term'          => $utm_term,
+			'utm_content'       => $utm_content,
+			'gclid'             => $gclid,
+			'fbclid'            => $fbclid,
+			'ip_address'        => sanitize_text_field( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+			'created_at'        => current_time( 'mysql' ),
+			'updated_at'        => current_time( 'mysql' ),
+		)
+	);
+
+	$s           = mc_get_settings();
+	$admin_email = ! empty( $s['admin_notify_email'] ) ? $s['admin_notify_email'] : get_option( 'admin_email' );
+	$headers     = array( 'Content-Type: text/html; charset=UTF-8' );
+
+	// Admin instant lead alert.
+	$admin_body = '<div style="font-family:Arial,sans-serif;max-width:600px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">'
+		. '<div style="background:#0C8870;color:#fff;padding:18px 22px;"><h2 style="margin:0;font-size:18px;">New PPC Landing Brochure / Callback Lead</h2><p style="margin:4px 0 0;font-size:13px;">Ref: ' . esc_html( $ref ) . '</p></div>'
+		. '<div style="padding:20px 22px;font-size:14px;line-height:1.6;">'
+		. '<p><strong>Name:</strong> ' . esc_html( $name ) . '<br>'
+		. '<strong>Phone:</strong> <a href="tel:' . esc_attr( $phone ) . '">' . esc_html( $phone ) . '</a><br>'
+		. '<strong>Email:</strong> ' . esc_html( $email ) . '<br>'
+		. '<strong>Preferred Location:</strong> ' . esc_html( $location ) . '<br>'
+		. '<strong>Campaign / GCLID:</strong> ' . esc_html( trim( $utm_campaign . ' ' . $gclid ) ?: 'Direct / PPC' ) . '</p>'
+		. '</div></div>';
+	wp_mail( $admin_email, '[PPC Lead ' . $ref . '] ' . $name . ' — ' . $location, $admin_body, $headers );
+
+	// Student instant dates & brochure email.
+	$student_body = '<div style="font-family:Arial,sans-serif;max-width:600px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">'
+		. '<div style="background:#0C8870;color:#fff;padding:20px 22px;"><h2 style="margin:0;font-size:19px;">' . esc_html( $s['clinic_name'] ) . ' — Course Dates &amp; Fees</h2></div>'
+		. '<div style="padding:22px;font-size:14px;line-height:1.65;">'
+		. '<p>Hi ' . esc_html( $name ) . ',</p>'
+		. '<p>Thank you for requesting our Phlebotomy Training dates and fees for <strong>' . esc_html( $location ) . '</strong>:</p>'
+		. '<ul><li><strong>Medical Background Fast-Track:</strong> £187.00 (1-Day Theory + Dry Lab + Part 2 Live Bloods)</li>'
+		. '<li><strong>Non-Medical Beginners + Advance:</strong> £227.00 (Zero medical experience required)</li></ul>'
+		. '<p><strong>London Training Clinic:</strong> ' . esc_html( $s['address_line'] ) . ' (3–5 mins walk from Hanwell Station, Elizabeth Line).</p>'
+		. '<p><a href="' . esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ) . '" style="display:inline-block;background:#0C8870;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700;">View Live Dates &amp; Book Online &rarr;</a></p>'
+		. '<p style="font-size:13px;color:#64748B;">Questions? Call our London Directorate on <strong>' . esc_html( $s['phone_primary'] ) . '</strong>.</p>'
+		. '</div></div>';
+	wp_mail( $email, 'Your Phlebotomy Training Dates & Course Fees — Maxis Healthcare', $student_body, $headers );
+
+	wp_send_json_success(
+		array(
+			'ref'     => $ref,
+			'message' => 'Course dates & fees have been sent to your inbox! Scroll down to view live dates or book now.',
+		)
+	);
+}
+add_action( 'wp_ajax_mc_submit_ppc_brochure', 'mc_ajax_submit_ppc_brochure' );
+add_action( 'wp_ajax_nopriv_mc_submit_ppc_brochure', 'mc_ajax_submit_ppc_brochure' );
 
 /**
  * Send clean HTML notification email to Clinic Admin (with full source page + PPC data)
@@ -329,24 +441,24 @@ function mc_send_booking_emails( $b ) {
 
 	$admin_subject = sprintf( '[New Clinic Booking %s] %s — %s (%s)', $b->booking_ref, $b->student_name, $nice_date, $b->booking_time );
 	$admin_body    = '<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#1e293b;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">'
-		. '<div style="background:#005EB8;color:#fff;padding:20px 24px;">'
+		. '<div style="background:#0C8870;color:#fff;padding:20px 24px;">'
 		. '<h2 style="margin:0;font-size:20px;">New Phlebotomy Clinic Booking Lead</h2>'
 		. '<p style="margin:4px 0 0;opacity:0.9;font-size:13px;">Reference: <strong>' . esc_html( $b->booking_ref ) . '</strong></p>'
 		. '</div>'
 		. '<div style="padding:24px;">'
 		. '<table style="width:100%;border-collapse:collapse;font-size:14px;">'
 		. '<tr><td style="padding:8px 0;color:#64748b;width:160px;">Student Name</td><td style="padding:8px 0;font-weight:700;">' . esc_html( $b->student_name ) . '</td></tr>'
-		. '<tr><td style="padding:8px 0;color:#64748b;">Phone / Mobile</td><td style="padding:8px 0;font-weight:700;"><a href="tel:' . esc_attr( $b->student_phone ) . '" style="color:#005EB8;">' . esc_html( $b->student_phone ) . '</a></td></tr>'
-		. '<tr><td style="padding:8px 0;color:#64748b;">Email</td><td style="padding:8px 0;"><a href="mailto:' . esc_attr( $b->student_email ) . '" style="color:#005EB8;">' . esc_html( $b->student_email ) . '</a></td></tr>'
+		. '<tr><td style="padding:8px 0;color:#64748b;">Phone / Mobile</td><td style="padding:8px 0;font-weight:700;"><a href="tel:' . esc_attr( $b->student_phone ) . '" style="color:#0C8870;">' . esc_html( $b->student_phone ) . '</a></td></tr>'
+		. '<tr><td style="padding:8px 0;color:#64748b;">Email</td><td style="padding:8px 0;"><a href="mailto:' . esc_attr( $b->student_email ) . '" style="color:#0C8870;">' . esc_html( $b->student_email ) . '</a></td></tr>'
 		. '<tr><td style="padding:8px 0;color:#64748b;">Course Applied</td><td style="padding:8px 0;font-weight:700;">' . esc_html( $b->course_title ) . ' (£' . number_format( (float) $b->course_price, 2 ) . ')</td></tr>'
-		. '<tr><td style="padding:8px 0;color:#64748b;">Clinic Date</td><td style="padding:8px 0;font-weight:700;color:#003087;">' . esc_html( $nice_date ) . '</td></tr>'
-		. '<tr><td style="padding:8px 0;color:#64748b;">Time Slot</td><td style="padding:8px 0;font-weight:700;color:#003087;">' . esc_html( $b->booking_time ) . '</td></tr>'
+		. '<tr><td style="padding:8px 0;color:#64748b;">Clinic Date</td><td style="padding:8px 0;font-weight:700;color:#064E40;">' . esc_html( $nice_date ) . '</td></tr>'
+		. '<tr><td style="padding:8px 0;color:#64748b;">Time Slot</td><td style="padding:8px 0;font-weight:700;color:#064E40;">' . esc_html( $b->booking_time ) . '</td></tr>'
 		. '<tr><td style="padding:8px 0;color:#64748b;">PayPal Link Assigned</td><td style="padding:8px 0;">' . esc_html( $b->paypal_link_label ?: 'None' ) . '</td></tr>'
 		. '<tr><td style="padding:8px 0;color:#64748b;">Source Page</td><td style="padding:8px 0;"><strong>' . esc_html( $b->source_page_title ?: 'Website' ) . '</strong><br><small style="color:#64748b;">' . esc_html( $b->source_page_url ) . ' (' . esc_html( $b->source_context ) . ')</small></td></tr>'
 		. '<tr><td style="padding:8px 0;color:#64748b;">PPC / Ad Attribution</td><td style="padding:8px 0;">' . ( $ppc_summary ? esc_html( implode( ' | ', $ppc_summary ) ) : 'Direct / Organic' ) . '</td></tr>'
 		. ( $b->notes ? '<tr><td style="padding:8px 0;color:#64748b;">Notes</td><td style="padding:8px 0;">' . nl2br( esc_html( $b->notes ) ) . '</td></tr>' : '' )
 		. '</table>'
-		. '<p style="margin:20px 0 0;"><a href="' . esc_url( admin_url( 'admin.php?page=mc-bookings' ) ) . '" style="display:inline-block;background:#005EB8;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;">View Lead in WP Admin</a></p>'
+		. '<p style="margin:20px 0 0;"><a href="' . esc_url( admin_url( 'admin.php?page=mc-bookings' ) ) . '" style="display:inline-block;background:#0C8870;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;">View Lead in WP Admin</a></p>'
 		. '</div></div>';
 
 	wp_mail( $admin_email, $admin_subject, $admin_body, $headers );
@@ -355,14 +467,14 @@ function mc_send_booking_emails( $b ) {
 	$student_subject = sprintf( 'Your Phlebotomy Clinic Slot is Reserved — %s (%s)', $nice_date, $b->booking_ref );
 	$paypal_btn_html = '';
 	if ( ! empty( $b->paypal_link_url ) ) {
-		$paypal_btn_html = '<div style="margin:22px 0;padding:18px;background:#F0F6FC;border:1px solid #BFDBFE;border-radius:8px;text-align:center;">'
-			. '<p style="margin:0 0 12px;font-size:14px;color:#003087;"><strong>Complete Your Course Payment via PayPal</strong></p>'
-			. '<a href="' . esc_url( $b->paypal_link_url ) . '" style="display:inline-block;background:#005EB8;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Pay Now via PayPal →</a>'
+		$paypal_btn_html = '<div style="margin:22px 0;padding:18px;background:#E8F6F3;border:1px solid #BFE8DE;border-radius:8px;text-align:center;">'
+			. '<p style="margin:0 0 12px;font-size:14px;color:#064E40;"><strong>Complete Your Course Payment via PayPal</strong></p>'
+			. '<a href="' . esc_url( $b->paypal_link_url ) . '" style="display:inline-block;background:#0C8870;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;">Pay Now via PayPal →</a>'
 			. '</div>';
 	}
 
 	$student_body = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1e293b;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">'
-		. '<div style="background:#005EB8;color:#fff;padding:22px 24px;">'
+		. '<div style="background:#0C8870;color:#fff;padding:22px 24px;">'
 		. '<h2 style="margin:0;font-size:20px;">' . esc_html( $clinic_name ) . '</h2>'
 		. '<p style="margin:4px 0 0;opacity:0.9;font-size:13px;">Booking Reference: <strong>' . esc_html( $b->booking_ref ) . '</strong></p>'
 		. '</div>'

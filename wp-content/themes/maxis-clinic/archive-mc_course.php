@@ -69,7 +69,7 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 						<p class="mc-fc-excerpt"><?php echo esc_html( $c['excerpt'] ); ?></p>
 						<div class="mc-fc-rating-row">
 							<div><strong>5.0</strong> <span class="mc-stars">★★★★★</span></div>
-							<span style="color:#005EB8;font-weight:600;">Max 10 / Session</span>
+							<span style="color:#0C8870;font-weight:600;">Max 10 / Session</span>
 						</div>
 						<div class="mc-fc-footer">
 							<div class="mc-fc-price">
@@ -95,9 +95,9 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 					Under the instruction of daily NHS phlebotomists, master NHS venepuncture standards, patient identification, vein selection, order of draw, infection control, and hands-on blood collection on clinical mannequins. You receive a <strong>Certificate of Attendance</strong> at the end of Day 1.
 				</p>
 			</div>
-			<div class="mc-info-box" style="margin:0;background:#EBF4FC;border-color:#D3E6F8;">
+			<div class="mc-info-box" style="margin:0;background:#E8F6F3;border-color:#BFE8DE;">
 				<span class="mc-section-kicker">Part 2 · NHS Hospital / Clinic Placement</span>
-				<h2 style="font-size:22px;margin-bottom:8px;color:#003087;">Supervised Live Bloods With Real Patients (1–2 Sessions)</h2>
+				<h2 style="font-size:22px;margin-bottom:8px;color:#064E40;">Supervised Live Bloods With Real Patients (1–2 Sessions)</h2>
 				<p style="font-size:14.5px;color:#1E293B;margin:0;">
 					Progress to supervised practical live blood draws on real patients in a genuine medical facility or outpatient clinic. Upon demonstrating safe competence, you are awarded your NHS-accepted <strong>Certificate of Competence</strong> (Skills for Health NOS).
 				</p>
@@ -107,7 +107,7 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 		<!-- Extra / Balance PayPal Payment Note -->
 		<div class="mc-info-box" style="margin-top:24px;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
 			<div>
-				<strong style="display:block;font-size:16px;color:#003087;">Need to Make an Extra or Balance Payment via PayPal?</strong>
+				<strong style="display:block;font-size:16px;color:#064E40;">Need to Make an Extra or Balance Payment via PayPal?</strong>
 				<span style="font-size:14px;color:#64748B;">Use our verified PayPal payment links for deposits, Part Two placements, or remaining course fees.</span>
 			</div>
 			<div style="display:flex;gap:10px;flex-wrap:wrap;">

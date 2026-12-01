@@ -260,7 +260,7 @@
       if (iso === selectedDate) cls += ' is-selected';
 
       html += '<div class="' + cls + '" data-date="' + iso + '">';
-      html += '<div class="mc-cal-daynum">' + d.day + (d.is_today ? ' <small style="color:#005EB8;">Today</small>' : '') + '</div>';
+      html += '<div class="mc-cal-daynum">' + d.day + (d.is_today ? ' <small style="color:#0C8870;">Today</small>' : '') + '</div>';
 
       if (d.is_holiday) {
         html += '<div class="mc-cal-pill-holiday">Holiday: ' + esc(d.holiday_title) + '</div>';

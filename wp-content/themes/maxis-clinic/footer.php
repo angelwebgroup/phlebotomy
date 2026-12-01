@@ -8,6 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $s          = mc_get_settings();
+$is_ppc     = mc_is_ppc_landing();
 $courses    = mc_get_courses_list();
 $phone_href = preg_replace( '/\s+/', '', (string) $s['phone_primary'] );
 $wa_num     = preg_replace( '/\D+/', '', (string) $s['whatsapp_number'] );
@@ -17,6 +18,32 @@ $sfh_img    = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png'
 ?>
 </main>
 
+<?php if ( $is_ppc ) : ?>
+<!-- Minimalist Compliance Footer for PPC Landing Page (Zero Social / Blog Exit Clutter) -->
+<footer class="mc-footer" style="padding:36px 0 28px;">
+	<div class="mc-container">
+		<div class="mc-ppc-footer-compliance">
+			<div>
+				<strong style="color:#FFFFFF;font-size:15px;"><?php echo esc_html( $s['clinic_name'] ); ?></strong>
+				<span style="display:block;font-size:13px;color:rgba(255,255,255,0.72);margin-top:4px;">
+					<?php echo esc_html( $s['address_line'] ); ?> · <?php echo esc_html( $s['ukrlp_number'] ); ?> · Tel: <a href="tel:<?php echo esc_attr( $phone_href ); ?>" data-track-tel="1" style="color:#5EEAD4;"><?php echo esc_html( $s['phone_primary'] ); ?></a>
+				</span>
+			</div>
+			<div class="mc-ppc-legal-links">
+				<a href="<?php echo esc_url( mc_get_page_url( 'maxis-privacy-policy' ) ); ?>" target="_blank" rel="noopener">Privacy Policy</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'maxishealthcare-terms-conditions' ) ); ?>" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" target="_blank" rel="noopener">100% Refund Guarantee</a>
+			</div>
+		</div>
+		<div class="mc-footer-bottom" style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);">
+			<span>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( $s['clinic_name'] ); ?>. All rights reserved.</span>
+			<?php if ( ! empty( $s['footer_accred_note'] ) ) : ?>
+				<span><?php echo esc_html( $s['footer_accred_note'] ); ?></span>
+			<?php endif; ?>
+		</div>
+	</div>
+</footer>
+<?php else : ?>
 <footer class="mc-footer">
 	<div class="mc-container">
 		<div class="mc-footer-grid">
@@ -43,16 +70,16 @@ $sfh_img    = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png'
 				</div>
 			</div>
 
-			<!-- Col 2: Clinic Training Pathways (NO fake LMS categories) -->
+			<!-- Col 2: Phlebotomy Training & Core Pages -->
 			<div>
 				<h4>Phlebotomy Training</h4>
 				<ul>
 					<?php foreach ( $courses as $c ) : ?>
 						<li><a href="<?php echo esc_url( $c['permalink'] ); ?>"><?php echo esc_html( $c['short_title'] ); ?> (<?php echo esc_html( $c['price_fmt'] ); ?>)</a></li>
 					<?php endforeach; ?>
-					<li><a href="<?php echo esc_url( mc_get_page_url( 'what-is-phlebotomy' ) ); ?>">What is Phlebotomy? &amp; Career Guide</a></li>
-					<li><a href="<?php echo esc_url( mc_get_page_url( '100-guarantee' ) ); ?>">100% Iron-Clad Guarantee</a></li>
-					<li><a href="<?php echo esc_url( home_url( '/#reviews' ) ); ?>">Verified Graduate Reviews</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>">100% Iron-Clad Guarantee</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'fake-trainer' ) ); ?>">Fake Trainer Awareness</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'testimonials' ) ); ?>">Graduate Testimonials</a></li>
 				</ul>
 			</div>
 
@@ -61,10 +88,10 @@ $sfh_img    = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png'
 				<h4>Quick Links</h4>
 				<ul>
 					<li><a href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>">Book Your Clinic Slot</a></li>
-					<li><a href="<?php echo esc_url( get_post_type_archive_link( 'mc_course' ) ?: home_url( '/courses/' ) ); ?>">Browse Clinic Courses</a></li>
-					<li><a href="<?php echo esc_url( mc_get_page_url( 'images-gallery' ) ); ?>">Phlebotomy Images Gallery</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>">Phlebotomy Blog &amp; Guides</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'useful-resources' ) ); ?>">Useful Resources</a></li>
 					<li><a href="<?php echo esc_url( mc_get_page_url( 'paypal-payments' ) ); ?>">PayPal Payment Links</a></li>
-					<li><a href="<?php echo esc_url( mc_get_page_url( 'about-clinic' ) ); ?>">About Maxis Healthcare</a></li>
+					<li><a href="<?php echo esc_url( mc_get_page_url( 'about-us' ) ); ?>">About Us</a></li>
 					<li><a href="<?php echo esc_url( mc_get_page_url( 'contact' ) ); ?>">Contact &amp; Clinic Map</a></li>
 				</ul>
 			</div>
@@ -153,12 +180,17 @@ $sfh_img    = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png'
 		<!-- Row 2: Final Footer Credits (Always at the Very Bottom) -->
 		<div class="mc-footer-bottom">
 			<span>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( $s['clinic_name'] ); ?> — Phlebotomy Training Specialists. All rights reserved.</span>
-			<?php if ( ! empty( $s['footer_accred_note'] ) ) : ?>
-				<span><?php echo esc_html( $s['footer_accred_note'] ); ?></span>
-			<?php endif; ?>
+			<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+				<a href="<?php echo esc_url( mc_get_page_url( 'maxis-privacy-policy' ) ); ?>">Privacy Policy</a>
+				<a href="<?php echo esc_url( mc_get_page_url( 'maxishealthcare-terms-conditions' ) ); ?>">Terms &amp; Conditions</a>
+				<?php if ( ! empty( $s['footer_accred_note'] ) ) : ?>
+					<span><?php echo esc_html( $s['footer_accred_note'] ); ?></span>
+				<?php endif; ?>
+			</div>
 		</div>
 	</div>
 </footer>
+<?php endif; ?>
 
 <!-- Single Global Slide-Over Booking Drawer -->
 <?php get_template_part( 'template-parts/booking-drawer' ); ?>
@@ -200,10 +232,14 @@ if ( $show_float_phone || $show_float_wa ) :
 	</div>
 <?php endif; ?>
 
-<!-- Mobile Sticky Bar -->
+<!-- Mobile Sticky Bar (PPC-specific "Call Now" + "Check Dates & Prices" on PPC page) -->
 <div class="mc-mobile-sticky-bar">
-	<a class="mc-btn mc-btn-outline mc-btn-sm" href="tel:<?php echo esc_attr( $phone_href ); ?>">Call Clinic</a>
-	<a class="mc-btn mc-btn-primary mc-btn-sm" href="<?php echo esc_url( home_url( '/#book-now' ) ); ?>" data-open-booking="1" data-prefer-inline="1">Reserve Your Seat</a>
+	<a class="mc-btn mc-btn-outline mc-btn-sm" href="tel:<?php echo esc_attr( $phone_href ); ?>" data-track-tel="1">Call Now</a>
+	<?php if ( $is_ppc ) : ?>
+		<a class="mc-btn mc-btn-primary mc-btn-sm" href="#ppc-schedule">Check Dates &amp; Prices</a>
+	<?php else : ?>
+		<a class="mc-btn mc-btn-primary mc-btn-sm" href="<?php echo esc_url( mc_get_page_url( 'book-your-clinic-slot' ) ); ?>">Reserve Your Seat</a>
+	<?php endif; ?>
 </div>
 
 <?php wp_footer(); ?>
