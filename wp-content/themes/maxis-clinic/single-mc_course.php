@@ -57,13 +57,56 @@ while ( have_posts() ) :
 			<p><?php echo esc_html( has_excerpt() ? get_the_excerpt() : '' ); ?></p>
 
 			<div style="display:flex;flex-wrap:wrap;gap:20px;font-size:14px;color:rgba(255,255,255,0.9);margin-top:14px;">
-				<span><strong style="color:#FDE047;">5.0 ★★★★★</strong> (320+ Verified Graduates)</span>
 				<span>📍 <?php echo esc_html( $location ); ?></span>
 				<span>👨‍⚕️ Daily NHS Practising Trainers</span>
 				<span>💷 <strong>£<?php echo esc_html( number_format( $price, 2 ) ); ?></strong></span>
 			</div>
+
+			<div class="mc-google-review-pill" aria-label="Rated 4.9 out of 5 on Google Customer Reviews">
+				<span class="mc-gr-stars" aria-hidden="true">
+					<span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+				</span>
+				<span class="mc-gr-rated">Rated 4.9/5</span>
+				<span class="mc-gr-sep" aria-hidden="true">|</span>
+				<span class="mc-gr-brand">
+					<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+					<strong>Customer Reviews</strong>
+				</span>
+			</div>
 		</div>
 	</section>
+
+	<div class="mc-value-strip">
+		<div class="mc-container mc-value-strip-grid">
+			<div class="mc-value-item">
+				<span class="mc-value-icon" aria-hidden="true">
+					<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0C8870" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><circle cx="12" cy="9" r="2"/><path d="M9 14c.8-1.2 2-1.8 3-1.8s2.2.6 3 1.8"/></svg>
+				</span>
+				<div>
+					<strong>Face-to-Face Training Session</strong>
+					<p>Live training ensures the maximum effectiveness of your learning.</p>
+				</div>
+			</div>
+			<div class="mc-value-item">
+				<span class="mc-value-icon" aria-hidden="true">
+					<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0C8870" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+				</span>
+				<div>
+					<strong>4 Instalment Plan on checkout</strong>
+					<p>You have the option to choose from four easy instalment plans.</p>
+				</div>
+			</div>
+			<div class="mc-value-item">
+				<span class="mc-value-icon" aria-hidden="true">
+					<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0C8870" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+				</span>
+				<div>
+					<strong>14 Days Money Back Guarantee</strong>
+					<p>Hassle-free guarantee on purchase, ensuring quality &amp; your peace of mind.</p>
+				</div>
+			</div>
+		</div>
+	</div>
 
 	<!-- Main 2-Column Content + Sticky Booking Form -->
 	<section class="mc-section mc-section-surface" style="padding-top:40px;">
@@ -146,6 +189,166 @@ while ( have_posts() ) :
 				</div>
 
 				<!-- Course FAQs -->
+				<?php
+				$custom_photos = get_post_meta( $cid, '_mc_session_photos', true );
+				$session_imgs  = array();
+				if ( ! empty( $custom_photos ) && is_array( $custom_photos ) ) {
+					foreach ( $custom_photos as $cp ) {
+						if ( ! empty( $cp['url'] ) ) {
+							$session_imgs[] = array(
+								'full'    => $cp['url'],
+								'thumb'   => $cp['url'],
+								'caption' => $cp['caption'] ?? '',
+							);
+						}
+					}
+				}
+				if ( empty( $session_imgs ) && function_exists( 'mc_get_gallery_images' ) ) {
+					$session_imgs = mc_get_gallery_images();
+				}
+				if ( ! empty( $session_imgs ) ) :
+					?>
+					<div class="mc-info-box mc-session-overview-card" id="mc-session-overview">
+						<div class="mc-so-head">
+							<span class="mc-so-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0C8870" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+							</span>
+							<div>
+								<h2 style="font-size:21px;margin:0 0 3px;">Previous Practical Session Overview</h2>
+								<p style="margin:0;font-size:13.5px;color:#64748B;">Photos from our recent classroom sessions</p>
+							</div>
+						</div>
+
+						<div class="mc-so-viewport">
+							<div class="mc-so-track">
+								<?php foreach ( $session_imgs as $s_idx => $img ) : ?>
+									<button
+										type="button"
+										class="mc-so-item"
+										data-so-index="<?php echo esc_attr( (string) $s_idx ); ?>"
+										data-so-full="<?php echo esc_url( $img['full'] ); ?>"
+										data-so-thumb="<?php echo esc_url( $img['thumb'] ?? $img['full'] ); ?>"
+										data-so-cap="<?php echo esc_attr( $img['caption'] ?: 'Practical Phlebotomy Training Session' ); ?>"
+										aria-label="View <?php echo esc_attr( $img['caption'] ?: 'Session Photo ' . ( $s_idx + 1 ) ); ?>"
+									>
+										<img src="<?php echo esc_url( $img['thumb'] ?? $img['full'] ); ?>" alt="<?php echo esc_attr( $img['caption'] ?: 'Practical Session' ); ?>">
+										<span class="mc-so-zoom" aria-hidden="true">🔍</span>
+									</button>
+								<?php endforeach; ?>
+							</div>
+						</div>
+
+						<?php if ( count( $session_imgs ) > 3 ) : ?>
+							<div class="mc-so-controls">
+								<button type="button" class="mc-so-nav mc-so-prev" aria-label="Previous photos">&#8249;</button>
+								<div class="mc-so-dots"></div>
+								<button type="button" class="mc-so-nav mc-so-next" aria-label="Next photos">&#8250;</button>
+							</div>
+						<?php endif; ?>
+					</div>
+
+					<!-- Full-Screen Image Lightbox Popup -->
+					<div class="mc-so-lightbox" id="mc-so-lightbox" hidden role="dialog" aria-modal="true" aria-label="Session Photos Gallery">
+						<div class="mc-sol-topbar">
+							<span class="mc-sol-counter" id="mc-sol-counter">1 of <?php echo esc_html( (string) count( $session_imgs ) ); ?></span>
+							<button type="button" class="mc-sol-close" id="mc-sol-close" aria-label="Close gallery">&times;</button>
+						</div>
+						<button type="button" class="mc-sol-arrow mc-sol-prev" id="mc-sol-prev" aria-label="Previous image">&#8249;</button>
+						<div class="mc-sol-stage">
+							<img id="mc-sol-img" src="" alt="">
+							<div class="mc-sol-caption" id="mc-sol-caption"></div>
+						</div>
+						<button type="button" class="mc-sol-arrow mc-sol-next" id="mc-sol-next" aria-label="Next image">&#8250;</button>
+						<div class="mc-sol-thumbs" id="mc-sol-thumbs"></div>
+					</div>
+					<script>
+					(function(){
+						var card = document.getElementById('mc-session-overview');
+						var lb = document.getElementById('mc-so-lightbox');
+						if (!card || !lb) return;
+						var track = card.querySelector('.mc-so-track');
+						var items = Array.prototype.slice.call(card.querySelectorAll('.mc-so-item'));
+						var dotsWrap = card.querySelector('.mc-so-dots');
+						var prevBtn = card.querySelector('.mc-so-prev');
+						var nextBtn = card.querySelector('.mc-so-next');
+						var perView = window.innerWidth <= 768 ? 1 : 3;
+						var page = 0;
+
+						function pagesCount() {
+							perView = window.innerWidth <= 768 ? 1 : 3;
+							return Math.max(1, Math.ceil(items.length / perView));
+						}
+						function renderCarousel() {
+							var totalP = pagesCount();
+							if (page >= totalP) page = totalP - 1;
+							var shift = (page * 100);
+							track.style.transform = 'translateX(-' + shift + '%)';
+							if (dotsWrap) {
+								dotsWrap.innerHTML = '';
+								for (var i = 0; i < totalP; i++) {
+									(function(idx){
+										var d = document.createElement('button');
+										d.type = 'button';
+										d.className = 'mc-so-dot' + (idx === page ? ' is-active' : '');
+										d.setAttribute('aria-label', 'Page ' + (idx + 1));
+										d.addEventListener('click', function(){ page = idx; renderCarousel(); });
+										dotsWrap.appendChild(d);
+									})(i);
+								}
+							}
+						}
+						if (prevBtn) prevBtn.addEventListener('click', function(){ page = (page - 1 + pagesCount()) % pagesCount(); renderCarousel(); });
+						if (nextBtn) nextBtn.addEventListener('click', function(){ page = (page + 1) % pagesCount(); renderCarousel(); });
+						window.addEventListener('resize', renderCarousel);
+						renderCarousel();
+
+						// Lightbox Popup
+						var lbImg = document.getElementById('mc-sol-img');
+						var lbCap = document.getElementById('mc-sol-caption');
+						var lbCount = document.getElementById('mc-sol-counter');
+						var lbThumbs = document.getElementById('mc-sol-thumbs');
+						var lbCur = 0;
+
+						items.forEach(function(it, idx){
+							var tb = document.createElement('button');
+							tb.type = 'button';
+							tb.className = 'mc-sol-thumb';
+							tb.innerHTML = '<img src="' + it.getAttribute('data-so-thumb') + '" alt="">';
+							tb.addEventListener('click', function(){ openAt(idx); });
+							lbThumbs.appendChild(tb);
+							it.addEventListener('click', function(){ openAt(idx); });
+						});
+
+						function openAt(idx) {
+							lbCur = (idx + items.length) % items.length;
+							var target = items[lbCur];
+							lbImg.src = target.getAttribute('data-so-full');
+							lbCap.textContent = target.getAttribute('data-so-cap');
+							lbCount.textContent = (lbCur + 1) + ' of ' + items.length;
+							lbThumbs.querySelectorAll('.mc-sol-thumb').forEach(function(t, i){
+								t.classList.toggle('is-active', i === lbCur);
+							});
+							lb.hidden = false;
+							document.body.style.overflow = 'hidden';
+						}
+						function closeLb() {
+							lb.hidden = true;
+							document.body.style.overflow = '';
+						}
+						document.getElementById('mc-sol-close').addEventListener('click', closeLb);
+						document.getElementById('mc-sol-prev').addEventListener('click', function(){ openAt(lbCur - 1); });
+						document.getElementById('mc-sol-next').addEventListener('click', function(){ openAt(lbCur + 1); });
+						lb.addEventListener('click', function(e){ if (e.target === lb) closeLb(); });
+						document.addEventListener('keydown', function(e){
+							if (lb.hidden) return;
+							if (e.key === 'Escape') closeLb();
+							if (e.key === 'ArrowLeft') openAt(lbCur - 1);
+							if (e.key === 'ArrowRight') openAt(lbCur + 1);
+						});
+					})();
+					</script>
+				<?php endif; ?>
+
 				<?php if ( ! empty( $faqs_lines ) ) : ?>
 					<div class="mc-info-box">
 						<h2 style="font-size:22px;margin-bottom:14px;">Course Frequently Asked Questions</h2>

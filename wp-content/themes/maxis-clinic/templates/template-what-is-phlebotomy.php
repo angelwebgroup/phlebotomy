@@ -26,13 +26,13 @@ $courses  = mc_get_courses_list();
 		<div style="font-size:13px;color:#64748B;margin-bottom:12px;">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#64748B;">Home</a> / <strong style="color:#0F172A;">What is Phlebotomy?</strong>
 		</div>
-		<span class="mc-section-kicker">Complete UK Clinical Career Guide</span>
-		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:12px;">What is Phlebotomy &amp; Why Become a Phlebotomist?</h1>
+		<span class="mc-section-kicker"><?php echo esc_html( mc_pf( 'kicker', 'Complete UK Clinical Career Guide' ) ); ?></span>
+		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:12px;"><?php echo esc_html( mc_pf( 'h1', 'What is Phlebotomy & Why Become a Phlebotomist?' ) ); ?></h1>
 		<p style="color:#475569;font-size:16.5px;margin:0 auto 22px;max-width:680px;">
-			Everything you need to know about venepuncture, NHS &amp; CLSI patient identification standards, and why phlebotomy is one of the fastest, most rewarding pathways into UK healthcare.
+			<?php echo esc_html( mc_pf( 'subtitle', 'Everything you need to know about venepuncture, NHS & CLSI patient identification standards, and why phlebotomy is one of the fastest, most rewarding pathways into UK healthcare.' ) ); ?>
 		</p>
 		<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-			<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">Book Your Clinic Slot &rarr;</a>
+			<a href="<?php echo esc_url( mc_pf( 'cta_url', $book_url ) ); ?>" class="mc-btn mc-btn-primary mc-btn-lg"><?php echo esc_html( mc_pf( 'cta_label', 'Book Your Clinic Slot →' ) ); ?></a>
 			<a href="<?php echo esc_url( get_post_type_archive_link( 'mc_course' ) ?: home_url( '/courses/' ) ); ?>" class="mc-btn mc-btn-outline mc-btn-lg">View Training Courses</a>
 		</div>
 	</div>

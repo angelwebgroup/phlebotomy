@@ -29,9 +29,9 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 		<div class="mc-breadcrumb-dark">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span>Phlebotomy Blog</span>
 		</div>
-		<span class="mc-pill-emerald">NHS STANDARDS &amp; CAREER GUIDES</span>
-		<h1>Phlebotomy Training Blog &amp; UK Career Guides</h1>
-		<p>Expert clinical articles on venepuncture standards, CLSI patient identification, becoming a certified phlebotomist in the UK, and NHS career pathways.</p>
+		<span class="mc-pill-emerald"><?php echo esc_html( mc_pf( 'kicker', 'NHS STANDARDS & CAREER GUIDES' ) ); ?></span>
+		<h1><?php echo esc_html( mc_pf( 'h1', 'Phlebotomy Training Blog & UK Career Guides' ) ); ?></h1>
+		<p><?php echo esc_html( mc_pf( 'subtitle', 'Expert clinical articles on venepuncture standards, CLSI patient identification, becoming a certified phlebotomist in the UK, and NHS career pathways.' ) ); ?></p>
 	</div>
 </section>
 

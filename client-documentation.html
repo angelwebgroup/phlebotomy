@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maxis Healthcare — Website &amp; LMS Client Guide</title>
+<style>
+  :root {
+    --navy: #0F172A;
+    --teal-dark: #064E40;
+    --teal: #0C8870;
+    --teal-soft: #ECFDF5;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #1E293B;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .topbar {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--teal-dark) 100%);
+    color: #fff;
+    padding: 28px 24px;
+    border-bottom: 4px solid var(--teal);
+  }
+  .topbar-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .topbar h1 { margin: 0 0 6px; font-size: 26px; }
+  .topbar p { margin: 0; color: rgba(255,255,255,0.82); font-size: 14.5px; }
+  .btn-print {
+    background: var(--teal);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-print:hover { filter: brightness(1.08); }
+  .layout {
+    max-width: 1200px;
+    margin: 28px auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .sidebar h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .nav-list a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .nav-list a:hover { background: var(--teal-soft); color: var(--teal-dark); }
+  .content { display: flex; flex-direction: column; gap: 24px; }
+  .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .badge {
+    display: inline-block;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .section-card h2 { margin: 0 0 10px; font-size: 22px; color: var(--navy); }
+  .section-card p { margin: 0 0 14px; color: #334155; }
+  .steps { margin: 12px 0 18px; padding-left: 20px; }
+  .steps li { margin-bottom: 8px; }
+  .path-pill {
+    display: inline-block;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: var(--navy);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .ref-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  .ref-table th, .ref-table td {
+    text-align: left;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ref-table th { background: #F8FAFC; color: var(--navy); font-weight: 700; }
+  .diagram-box {
+    margin-top: 16px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+  .diagram-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .diagram-caption {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .tip {
+    background: #FFFBEB;
+    border-left: 4px solid #D97706;
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13.5px;
+    margin-top: 14px;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+  }
+  @media print {
+    .sidebar, .btn-print { display: none !important; }
+    .layout { grid-template-columns: 1fr; }
+    .section-card { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <h1>Maxis Healthcare — Website Management Guide</h1>
+      <p>How to edit pages, images, courses, PDFs, CTAs, and AI Assistant leads yourself from WordPress Admin.</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h3>Contents</h3>
+    <ul class="nav-list">
+      <li><a href="#quick-map">1. Quick Reference Map</a></li>
+      <li><a href="#branding">2. Logo, Header &amp; Footer</a></li>
+      <li><a href="#homepage">3. Homepage (14 Sections)</a></li>
+      <li><a href="#inner-pages">4. Inner Pages &amp; Images</a></li>
+      <li><a href="#courses">5. Courses, Chapters &amp; PDFs</a></li>
+      <li><a href="#leads">6. Student Progress &amp; Leads</a></li>
+      <li><a href="#chatbot">7. AI Assistant &amp; Chatbot</a></li>
+      <li><a href="#web-vitals">8. Speed &amp; Web Vitals Tips</a></li>
+    </ul>
+  </aside>
+
+  <main class="content">
+
+    <!-- 1. Quick Reference Map -->
+    <section class="section-card" id="quick-map">
+      <span class="badge">Step 1 · Overview</span>
+      <h2>Where to Edit Anything on Your Website</h2>
+      <p>Every part of your website is editable directly inside the WordPress Dashboard without touching code or heavy page builders.</p>
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th>What You Want to Change</th>
+            <th>Where to Go in WordPress Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Logo, Header CTA, Footer Text</strong></td>
+            <td><span class="path-pill">Clinic Bookings &rarr; Site &amp; Pages Editor</span></td>
+          </tr>
+          <tr>
+            <td><strong>Homepage Headings, Videos, CTAs</strong></td>
+            <td><span class="path-pill">Clinic Bookings &rarr; Homepage Builder</span></td>
+          </tr>
+          <tr>
+            <td><strong>Any Inner Page (Text, Image, CTA)</strong></td>
+            <td><span class="path-pill">Pages &rarr; Edit</span></td>
+          </tr>
+          <tr>
+            <td><strong>Courses, Fees, PayPal, Chapters, PDFs</strong></td>
+            <td><span class="path-pill">Clinic Courses &rarr; All Clinic Courses</span></td>
+          </tr>
+          <tr>
+            <td><strong>Free Course Student Leads &amp; Certificates</strong></td>
+            <td><span class="path-pill">Clinic Courses &rarr; Student Progress</span></td>
+          </tr>
+          <tr>
+            <td><strong>Phone, WhatsApp, Email, Clinic Address</strong></td>
+            <td><span class="path-pill">Clinic Bookings &rarr; Settings</span></td>
+          </tr>
+          <tr>
+            <td><strong>Top Announcement Bar</strong></td>
+            <td><span class="path-pill">Notifications</span></td>
+          </tr>
+          <tr>
+            <td><strong>AI Chatbot &amp; Visitor Leads</strong></td>
+            <td><span class="path-pill">Settings &rarr; Smart Assistant</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2. Logo, Header & Footer -->
+    <section class="section-card" id="branding">
+      <span class="badge">Step 2 · Global Branding</span>
+      <h2>Changing Logo, Header CTA &amp; Footer Text</h2>
+      <ol class="steps">
+        <li>In WordPress Admin, click <span class="path-pill">Clinic Bookings &rarr; Site &amp; Pages Editor</span>.</li>
+        <li>Click <strong>Upload / Change Logo</strong> to pick a new logo from the Media Library.</li>
+        <li>Update <strong>Header Phone Label</strong>, <strong>Header CTA Button Text</strong> (e.g. <em>Book Now &rarr;</em>), and <strong>Header CTA Button URL</strong>.</li>
+        <li>Update <strong>Footer Tagline</strong> and <strong>Footer Copyright Text</strong>, then click <strong>Save Global Branding &amp; CTAs</strong>.</li>
+      </ol>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Site & Pages Editor Mockup">
+          <rect width="760" height="210" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect width="170" height="210" rx="12" fill="#0F172A"/>
+          <text x="20" y="34" fill="#94A3B8" font-size="11" font-family="sans-serif" font-weight="700">WP ADMIN</text>
+          <rect x="12" y="48" width="146" height="30" rx="6" fill="#0C8870"/>
+          <text x="22" y="67" fill="#FFFFFF" font-size="11.5" font-family="sans-serif" font-weight="700">Site &amp; Pages Editor</text>
+          <text x="22" y="100" fill="#CBD5E1" font-size="11" font-family="sans-serif">Homepage Builder</text>
+          <text x="22" y="124" fill="#CBD5E1" font-size="11" font-family="sans-serif">Clinic Courses</text>
+          <text x="22" y="148" fill="#CBD5E1" font-size="11" font-family="sans-serif">Pages</text>
+          <text x="22" y="172" fill="#CBD5E1" font-size="11" font-family="sans-serif">Smart Assistant</text>
+
+          <text x="196" y="36" fill="#0F172A" font-size="15" font-family="sans-serif" font-weight="700">Global Logo, Header &amp; Footer</text>
+          <text x="196" y="68" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">Website Logo</text>
+          <rect x="330" y="52" width="260" height="26" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <rect x="600" y="52" width="130" height="26" rx="5" fill="#E2E8F0"/>
+          <text x="615" y="69" fill="#0F172A" font-size="11" font-family="sans-serif" font-weight="600">Upload / Change</text>
+
+          <text x="196" y="106" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">Header CTA Text</text>
+          <rect x="330" y="90" width="260" height="26" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="342" y="107" fill="#0F172A" font-size="11.5" font-family="sans-serif">Book Now &rarr;</text>
+
+          <text x="196" y="144" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">Footer Tagline</text>
+          <rect x="330" y="128" width="400" height="26" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+
+          <rect x="330" y="166" width="190" height="30" rx="6" fill="#0C8870"/>
+          <text x="348" y="185" fill="#FFFFFF" font-size="12" font-family="sans-serif" font-weight="700">Save Global Branding &amp; CTAs</text>
+        </svg>
+        <div class="diagram-caption">Screen: Clinic Bookings &rarr; Site &amp; Pages Editor</div>
+      </div>
+    </section>
+
+    <!-- 3. Homepage Builder -->
+    <section class="section-card" id="homepage">
+      <span class="badge">Step 3 · Homepage</span>
+      <h2>Editing All 14 Homepage Sections</h2>
+      <ol class="steps">
+        <li>Go to <span class="path-pill">Clinic Bookings &rarr; Homepage Builder</span> (or click <strong>Open Full 14-Section Homepage Builder</strong> inside <span class="path-pill">Pages &rarr; Edit Home</span>).</li>
+        <li>Use the checkboxes to <strong>Enable / Disable</strong> any section with 1 click.</li>
+        <li>Edit hero headings, bullet lists, YouTube video links, slides, trust strip items, and CTA button links, then click <strong>Save Homepage</strong>.</li>
+      </ol>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Homepage Builder Mockup">
+          <rect width="760" height="175" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect x="18" y="18" width="724" height="44" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+          <rect x="34" y="32" width="16" height="16" rx="3" fill="#0C8870"/>
+          <text x="60" y="45" fill="#064E40" font-size="13" font-family="sans-serif" font-weight="700">Section 1: Hero Banner &amp; Video Carousel (Enabled)</text>
+
+          <rect x="18" y="72" width="724" height="40" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+          <rect x="34" y="84" width="16" height="16" rx="3" fill="#0C8870"/>
+          <text x="60" y="97" fill="#0F172A" font-size="12.5" font-family="sans-serif" font-weight="600">Section 2: Trust Strip (4.8/5 Rating · CPD Accredited · 10,000+ Trained)</text>
+
+          <rect x="18" y="122" width="724" height="40" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+          <rect x="34" y="134" width="16" height="16" rx="3" fill="#0C8870"/>
+          <text x="60" y="147" fill="#0F172A" font-size="12.5" font-family="sans-serif" font-weight="600">Section 3–14: Courses, Part 1 &amp; 2, Guarantee, Testimonials, FAQs...</text>
+        </svg>
+        <div class="diagram-caption">1-click toggles and fields for all 14 Homepage sections</div>
+      </div>
+    </section>
+
+    <!-- 4. Inner Pages -->
+    <section class="section-card" id="inner-pages">
+      <span class="badge">Step 4 · Inner Pages</span>
+      <h2>Editing Text, Images &amp; CTAs on Any Page</h2>
+      <p>Every inner page (<em>About Us, 100% Guarantee, Contact, Testimonials, Gallery, Book Your Clinic Slot, What Is Phlebotomy, Useful Resources, Fake Trainer, Blog, PayPal Links</em>) has a built-in editor box:</p>
+      <ol class="steps">
+        <li>Go to <span class="path-pill">Pages &rarr; All Pages</span> and click <strong>Edit</strong> on the page you want to update.</li>
+        <li>In the <strong>Page Heading, Image &amp; CTA Editor</strong> box, update:
+          <ul>
+            <li><strong>Top Kicker / Badge</strong></li>
+            <li><strong>Hero Heading (H1)</strong> &amp; <strong>Hero Subtitle</strong></li>
+            <li><strong>Primary CTA Button Text &amp; Link</strong></li>
+            <li><strong>Page Image / Banner</strong> (click <strong>Upload / Change Image</strong>)</li>
+          </ul>
+        </li>
+        <li>Click <strong>Update</strong> in the top-right to publish immediately.</li>
+      </ol>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Page Editor Box Mockup">
+          <rect width="760" height="190" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect width="760" height="38" rx="12" fill="#F1F5F9"/>
+          <text x="20" y="24" fill="#0F172A" font-size="13" font-family="sans-serif" font-weight="700">Page Heading, Image &amp; CTA Editor (Easy Client Controls)</text>
+
+          <text x="20" y="66" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">Hero Heading (H1)</text>
+          <rect x="170" y="50" width="560" height="24" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="180" y="66" fill="#0F172A" font-size="11.5" font-family="sans-serif">About Maxis Healthcare Phlebotomy Clinic</text>
+
+          <text x="20" y="102" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">CTA Button &amp; URL</text>
+          <rect x="170" y="86" width="220" height="24" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="180" y="102" fill="#0F172A" font-size="11.5" font-family="sans-serif">Book Your Clinic Slot &rarr;</text>
+          <rect x="400" y="86" width="330" height="24" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="410" y="102" fill="#64748B" font-size="11.5" font-family="sans-serif">https://yoursite.com/book-your-clinic-slot/</text>
+
+          <text x="20" y="142" fill="#475569" font-size="12" font-family="sans-serif" font-weight="600">Page Image</text>
+          <rect x="170" y="126" width="390" height="24" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <rect x="570" y="126" width="160" height="24" rx="5" fill="#0C8870"/>
+          <text x="586" y="142" fill="#FFFFFF" font-size="11" font-family="sans-serif" font-weight="700">Upload / Change Image</text>
+          <text x="170" y="172" fill="#64748B" font-size="11" font-family="sans-serif">Leave any field blank to automatically keep the default design text.</text>
+        </svg>
+        <div class="diagram-caption">Available on every page under Pages &rarr; Edit</div>
+      </div>
+    </section>
+
+    <!-- 5. Courses & Chapters -->
+    <section class="section-card" id="courses">
+      <span class="badge">Step 5 · Courses &amp; Free LMS</span>
+      <h2>Managing Courses, Chapters, PDFs, Videos &amp; Images</h2>
+      <ol class="steps">
+        <li>Go to <span class="path-pill">Clinic Courses &rarr; All Clinic Courses</span> and click any course (or <strong>Add New Clinic Course</strong>).</li>
+        <li>Update the <strong>Course Fee (£)</strong>, <strong>Duration</strong>, <strong>PayPal Link</strong>, <strong>Highlights</strong>, and <strong>FAQs</strong>.</li>
+        <li>Scroll to <strong>Course Chapters &amp; PDF Lessons (Inline LMS)</strong> and click <strong>+ Add Chapter / Lesson</strong>.</li>
+        <li>For each chapter, choose:
+          <ul>
+            <li><strong>Public (Open to Everyone):</strong> Visitors can preview it immediately without registering.</li>
+            <li><strong>Free (Requires Registration):</strong> Captures the student's Name, Email &amp; Phone before unlocking.</li>
+          </ul>
+        </li>
+        <li>Upload a <strong>PDF</strong>, <strong>Video (YouTube/Vimeo/MP4)</strong>, or <strong>Image</strong> directly inside the chapter row.</li>
+        <li>Check <strong>Show in Online Learning Portal</strong> in the right sidebar and click <strong>Update</strong>.</li>
+      </ol>
+      <div class="tip">
+        <strong>Learning Portal Page:</strong> Any page with <span class="path-pill">[maxis_lms_portal]</span> or <span class="path-pill">[maxis_lms_register]</span> (like <code>/student-login/</code>) automatically lets students register, sign in, read PDFs, track progress %, and print/save their <strong>Certificate of Completion</strong> at 100%.
+      </div>
+    </section>
+
+    <!-- 6. Student Progress & Leads -->
+    <section class="section-card" id="leads">
+      <span class="badge">Step 6 · Leads &amp; Certificates</span>
+      <h2>Viewing Student Leads &amp; Exporting CSV</h2>
+      <ol class="steps">
+        <li>Go to <span class="path-pill">Clinic Courses &rarr; Student Progress</span>.</li>
+        <li>View every registered student's <strong>Name, Email, Phone, Course, Progress %</strong>, and issued <strong>Certificate ID</strong>.</li>
+        <li>Click <strong>Download Leads (CSV)</strong> at the top right to export all leads to Excel/Google Sheets.</li>
+        <li>To customize your Certificate Academy Name, Signatory, or Lead Notification Email, go to <span class="path-pill">Clinic Courses &rarr; LMS Settings</span>.</li>
+      </ol>
+    </section>
+
+    <!-- 7. AI Chatbot -->
+    <section class="section-card" id="chatbot">
+      <span class="badge">Step 7 · AI Assistant</span>
+      <h2>Managing the Chatbot &amp; Captured Chat Leads</h2>
+      <p>Your <strong>Smart Site Assistant</strong> plugin answers visitor questions instantly from your website content with <strong>no API key</strong> and <strong>no rate limits</strong>.</p>
+      <ol class="steps">
+        <li>Go to <span class="path-pill">Settings &rarr; Smart Assistant</span>.</li>
+        <li>Customize the <strong>Assistant Name</strong>, <strong>Accent Color</strong>, <strong>Lead Notification Email</strong>, and <strong>Custom Q&amp;A Pairs</strong> (<span class="path-pill">Question | Answer</span>).</li>
+        <li>Scroll down to <strong>Captured Visitor Leads</strong> to view every visitor's Name, Email, Phone, Interested Course, and Question.</li>
+      </ol>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chatbot & Leads Flow">
+          <rect width="760" height="170" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect x="24" y="24" width="210" height="122" rx="12" fill="#0F172A"/>
+          <circle cx="50" cy="48" r="12" fill="#0C8870"/>
+          <text x="46" y="52" fill="#fff" font-size="11" font-family="sans-serif" font-weight="800">M</text>
+          <text x="70" y="52" fill="#fff" font-size="12" font-family="sans-serif" font-weight="700">Maxis · AI Assistant</text>
+          <rect x="36" y="72" width="186" height="32" rx="6" fill="#FFFFFF"/>
+          <text x="44" y="92" fill="#0F172A" font-size="10.5" font-family="sans-serif">Courses, Fees &amp; Recommendations</text>
+          <rect x="36" y="112" width="186" height="24" rx="12" fill="#0C8870"/>
+          <text x="78" y="128" fill="#fff" font-size="10.5" font-family="sans-serif" font-weight="700">Captures Lead Info</text>
+
+          <line x1="244" y1="85" x2="294" y2="85" stroke="#0C8870" stroke-width="2.5"/>
+          <polygon points="294,80 304,85 294,90" fill="#0C8870"/>
+
+          <rect x="314" y="24" width="420" height="122" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="332" y="48" fill="#0F172A" font-size="13" font-family="sans-serif" font-weight="700">Saved Automatically in WordPress + Email Alert</text>
+          <text x="332" y="74" fill="#334155" font-size="11.5" font-family="sans-serif">• Name, Email, Phone &amp; Interested Course</text>
+          <text x="332" y="96" fill="#334155" font-size="11.5" font-family="sans-serif">• Logged-in student course history &amp; progress %</text>
+          <text x="332" y="118" fill="#334155" font-size="11.5" font-family="sans-serif">• Zero API cost &amp; chat persists across page refreshes</text>
+        </svg>
+        <div class="diagram-caption">How Smart Site Assistant handles course selling &amp; lead capture</div>
+      </div>
+    </section>
+
+    <!-- 8. Web Vitals -->
+    <section class="section-card" id="web-vitals">
+      <span class="badge">Step 8 · Performance</span>
+      <h2>Keeping Your Core Web Vitals Score High</h2>
+      <ul class="steps">
+        <li><strong>Optimize Images Before Uploading:</strong> Keep banners/photos under <strong>200 KB</strong> (WebP or compressed JPG/PNG) so Largest Contentful Paint (LCP) stays fast.</li>
+        <li><strong>Avoid Heavy Page Builders:</strong> Do not install Elementor, Divi, or WPBakery — your theme's built-in editors load <strong>zero extra CSS/JS</strong> on the frontend.</li>
+        <li><strong>Purge Cache After Edits:</strong> If you use LiteSpeed Cache on Hostinger, click <strong>Purge All</strong> after updating page content or uploading a new plugin/theme version.</li>
+      </ul>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

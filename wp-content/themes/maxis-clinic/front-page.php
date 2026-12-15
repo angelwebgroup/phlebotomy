@@ -1,13 +1,11 @@
 <?php
 /**
- * Front Page Template — Dark-Contrast High-Impact Clinical Revamp (v2.0.0)
+ * Front Page Template — 100% Dynamic Section-Toggled & Dashboard-Editable Homepage (v2.1.0)
  *
- * Implements all Website Revamp Scope Document updates:
- *  - Rich darker contrast hero blending naturally with Maxis green/navy logo + #0C8870 blue
- *  - BOTH Primary Training Video AND Second Video Review positioned right at the start (Hero)
- *  - Darker cinema-grade tone on all videos & images
- *  - Consolidated Video Gallery & Images Gallery (with Lightbox) integrated directly on Homepage
- *  - Streamlined Booking Form (unnecessary fields removed) + Clear high-converting CTAs throughout
+ * Every section can be toggled ON/OFF and all headings, copy, bullet lists,
+ * curriculum modules, FAQs, and CTA links can be edited live under:
+ *   WP Admin -> Clinic Bookings -> Homepage Builder
+ *   (or via the shortcut box inside Pages -> Edit Home).
  *
  * @package MaxisClinic
  */
@@ -17,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 get_header();
 
 $s             = mc_get_settings();
+$hc            = mc_get_home_config();
 $courses       = mc_get_courses_list();
 $upcoming      = mc_get_upcoming_bookable_slots( 5 );
 $testimonials  = mc_get_verified_testimonials( true );
@@ -29,169 +28,733 @@ $guar_cert_img = file_exists( MC_DIR . '/assets/images/guarantee-certificate.png
 $courses_url   = get_post_type_archive_link( 'mc_course' ) ?: home_url( '/courses/' );
 $book_url      = mc_get_page_url( 'book-your-clinic-slot' );
 
-// Top hero dual videos: Primary Training Video + Second Video Review right at the start!
+// Top hero dual videos: Primary Training Video + Second Video Review right at the start.
 $hero_video_1  = $videos['featured'] ?? array( 'id' => '74Z9CN90LTM', 'title' => 'Maxis Healthcare — In-Clinic Phlebotomy Training' );
 $all_vid_revs  = $videos['testimonials'] ?? array();
 $hero_video_2  = ! empty( $all_vid_revs[0] ) ? $all_vid_revs[0] : array( 'id' => '_XHRNhtFCQk', 'title' => 'David — Nurse at Royal London Hospital', 'subtitle' => 'Verified Graduate Video Review' );
 $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : $all_vid_revs;
+
+$sec_on = static function ( $key ) use ( $hc ) {
+	return '1' === (string) ( $hc[ $key ]['enabled'] ?? '1' );
+};
 ?>
 
+<?php if ( $sec_on( 'hero' ) ) : ?>
+	<?php
+	$h            = $hc['hero'];
+	$hero_bullets = mc_split_lines( $h['bullets'] );
+	?>
 <!-- 1. DARK HIGH-CONTRAST HERO WITH PRIMARY TRAINING VIDEO + SECOND VIDEO REVIEW RIGHT AT TOP -->
 <section class="mc-dark-hero mc-home-hero">
 	<div class="mc-container">
 		<div class="mc-hero-grid" style="align-items:center;">
 			<!-- Left Value Proposition -->
 			<div>
-				<span class="mc-pill-emerald">NHS-ACCEPTED LONDON PHLEBOTOMY TRAINING · EST. 2005</span>
+				<?php if ( ! empty( $h['eyebrow'] ) ) : ?>
+					<span class="mc-pill-emerald"><?php echo esc_html( $h['eyebrow'] ); ?></span>
+				<?php endif; ?>
 				<h1 style="font-size:clamp(36px,4.5vw,54px);margin:16px 0 18px;line-height:1.08;">
-					Become a Certified <span>Phlebotomist</span>
+					<?php echo esc_html( $h['title_prefix'] ); ?>
+					<?php if ( ! empty( $h['title_highlight'] ) ) : ?>
+						<span><?php echo esc_html( $h['title_highlight'] ); ?></span>
+					<?php endif; ?>
 				</h1>
-				<p style="font-size:17px;color:#CBD5E1;max-width:560px;margin:0 0 22px;line-height:1.68;">
-					“Even With ‘Zero’ Medical Experience, You Can Get Your Phlebotomy Certificate of Competence — We Have a <strong style="color:#FFFFFF;">99.6% Pass Rate</strong> and Our Courses Carry a <strong style="color:#FFFFFF;">100% Iron-Clad Satisfaction Guarantee</strong>.”
-				</p>
+				<?php if ( ! empty( $h['lead'] ) ) : ?>
+					<p style="font-size:17px;color:#CBD5E1;max-width:560px;margin:0 0 22px;line-height:1.68;">
+						<?php echo esc_html( $h['lead'] ); ?>
+					</p>
+				<?php endif; ?>
 
-				<ul class="mc-dark-hero-checks">
-					<li>Part 1: 1-Day Intensive Theory + Hands-On Dry Lab (West London W7 1LL)</li>
-					<li>Part 2: Supervised Live Bloods With Real Patients in NHS Settings</li>
-					<li><?php echo esc_html( $s['ukrlp_number'] ); ?> &amp; Skills for Health NOS Accepted</li>
-					<li>100% Written Satisfaction Guarantee (Full Refund + £25 Travel)</li>
-				</ul>
+				<?php if ( ! empty( $hero_bullets ) ) : ?>
+					<ul class="mc-dark-hero-checks">
+						<?php foreach ( $hero_bullets as $bl ) : ?>
+							<li><?php echo esc_html( $bl ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
 
 				<div class="mc-hero-cta-row" style="margin-top:26px;">
-					<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
-						Reserve Your Seat &rarr;
-					</a>
-					<a href="#featured-courses" class="mc-btn mc-btn-dark-outline mc-btn-lg">
-						View Courses (£187 / £227)
-					</a>
+					<?php if ( ! empty( $h['cta1_label'] ) ) : ?>
+						<a href="<?php echo esc_url( $h['cta1_url'] ?: $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
+							<?php echo esc_html( $h['cta1_label'] ); ?>
+						</a>
+					<?php endif; ?>
+					<?php if ( ! empty( $h['cta2_label'] ) ) : ?>
+						<a href="<?php echo esc_url( $h['cta2_url'] ?: '#upcoming-dates' ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-lg">
+							<?php echo esc_html( $h['cta2_label'] ); ?>
+						</a>
+					<?php endif; ?>
 				</div>
 
-				<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;">
-					<a href="<?php echo esc_url( mc_get_page_url( 'fake-trainer' ) ); ?>" class="mc-hero-warn-link">⚠ Security Notice: Beware of Fake Trainers &rarr;</a>
-				</div>
+				<?php if ( ! empty( $h['warn_label'] ) ) : ?>
+					<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;">
+						<a href="<?php echo esc_url( $h['warn_url'] ?: mc_get_page_url( 'fake-trainer' ) ); ?>" class="mc-hero-warn-link"><?php echo esc_html( $h['warn_label'] ); ?></a>
+					</div>
+				<?php endif; ?>
 			</div>
 
-			<!-- Right Column: Primary Training Video + Second Video Review Right at Top! -->
-			<div class="mc-hero-video-stack">
-				<!-- Video 1: Primary Phlebotomy Training Video -->
-				<div class="mc-yt-facade mc-media-dark-grade mc-hero-vid-primary" data-yt-id="<?php echo esc_attr( $hero_video_1['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $hero_video_1['title'] ); ?>">
-					<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $hero_video_1['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $hero_video_1['title'] ); ?>">
-					<div class="mc-yt-overlay">
-						<span class="mc-video-top-pill">▶ WATCH NHS TRAINING &amp; COURSE OVERVIEW</span>
-						<span class="mc-play-btn">▶</span>
-						<div class="mc-video-caption">
-							<strong><?php echo esc_html( $hero_video_1['title'] ); ?></strong>
-							<span>PLAY PRIMARY TRAINING VIDEO &rarr;</span>
+			<!-- Right Column: 1:1 Auto-Rotating Image & Video Carousel Slider -->
+			<?php
+			$slides = ! empty( $h['slides'] ) && is_array( $h['slides'] ) ? $h['slides'] : array();
+			if ( empty( $slides ) ) {
+				$slides = array(
+					array(
+						'type'      => 'video',
+						'media_url' => 'https://www.youtube.com/watch?v=' . $hero_video_1['id'],
+						'title'     => $hero_video_1['title'],
+						'badge'     => '▶ TRAINING VIDEO',
+						'link_url'  => $book_url,
+					),
+					array(
+						'type'      => 'video',
+						'media_url' => 'https://www.youtube.com/watch?v=' . $hero_video_2['id'],
+						'title'     => $hero_video_2['title'],
+						'badge'     => '★ GRADUATE REVIEW',
+						'link_url'  => mc_get_page_url( 'testimonials' ),
+					),
+				);
+				foreach ( array_slice( $gallery_imgs, 0, 2 ) as $gi ) {
+					$slides[] = array(
+						'type'      => 'image',
+						'media_url' => $gi['full'],
+						'title'     => $gi['caption'] ?: 'In-Clinic Phlebotomy Training',
+						'badge'     => '📷 CLINIC GALLERY',
+						'link_url'  => $courses_url,
+					);
+				}
+			}
+
+			$extract_yt = static function ( $url ) {
+				if ( preg_match( '~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})~', (string) $url, $m ) ) {
+					return $m[1];
+				}
+				return '';
+			};
+			?>
+			<div class="mc-hero-carousel" id="mc-hero-carousel" aria-roledescription="carousel" aria-label="Featured Training Media">
+				<div class="mc-hc-viewport">
+					<?php foreach ( $slides as $idx => $sl ) : ?>
+						<?php
+						$s_type  = ( isset( $sl['type'] ) && 'video' === $sl['type'] ) ? 'video' : 'image';
+						$m_url   = $sl['media_url'] ?? '';
+						$yt_id   = ( 'video' === $s_type ) ? $extract_yt( $m_url ) : '';
+						$s_title = $sl['title'] ?? '';
+						$s_badge = $sl['badge'] ?? '';
+						$s_link  = $sl['link_url'] ?? '';
+						?>
+						<div class="mc-hc-slide <?php echo 0 === $idx ? 'is-active' : ''; ?>" data-slide-index="<?php echo esc_attr( (string) $idx ); ?>">
+							<?php if ( 'video' === $s_type && $yt_id ) : ?>
+								<div class="mc-yt-facade mc-hc-media" data-yt-id="<?php echo esc_attr( $yt_id ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $s_title ?: 'Training Video' ); ?>">
+									<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $yt_id ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $s_title ); ?>">
+									<div class="mc-yt-overlay">
+										<?php if ( $s_badge ) : ?><span class="mc-video-top-pill"><?php echo esc_html( $s_badge ); ?></span><?php else : ?><span></span><?php endif; ?>
+										<span class="mc-play-btn">▶</span>
+										<div class="mc-hc-caption">
+											<?php if ( $s_title ) : ?><strong><?php echo esc_html( $s_title ); ?></strong><?php endif; ?>
+											<?php if ( $s_link ) : ?>
+												<a href="<?php echo esc_url( $s_link ); ?>" class="mc-hc-link" onclick="event.stopPropagation();">Learn More &rarr;</a>
+											<?php endif; ?>
+										</div>
+									</div>
+								</div>
+							<?php elseif ( 'video' === $s_type ) : ?>
+								<div class="mc-hc-media mc-hc-video-native">
+									<video src="<?php echo esc_url( $m_url ); ?>" controls playsinline preload="metadata"></video>
+									<?php if ( $s_badge ) : ?><span class="mc-video-top-pill mc-hc-float-badge"><?php echo esc_html( $s_badge ); ?></span><?php endif; ?>
+									<?php if ( $s_title || $s_link ) : ?>
+										<div class="mc-hc-caption mc-hc-caption-bar">
+											<?php if ( $s_title ) : ?><strong><?php echo esc_html( $s_title ); ?></strong><?php endif; ?>
+											<?php if ( $s_link ) : ?><a href="<?php echo esc_url( $s_link ); ?>" class="mc-hc-link">Open &rarr;</a><?php endif; ?>
+										</div>
+									<?php endif; ?>
+								</div>
+							<?php else : ?>
+								<div class="mc-hc-media">
+									<?php if ( $s_link ) : ?><a href="<?php echo esc_url( $s_link ); ?>" class="mc-hc-img-link"><?php endif; ?>
+										<img src="<?php echo esc_url( $m_url ); ?>" alt="<?php echo esc_attr( $s_title ); ?>">
+									<?php if ( $s_link ) : ?></a><?php endif; ?>
+									<div class="mc-hc-img-overlay">
+										<?php if ( $s_badge ) : ?><span class="mc-video-top-pill"><?php echo esc_html( $s_badge ); ?></span><?php else : ?><span></span><?php endif; ?>
+										<?php if ( $s_title || $s_link ) : ?>
+											<div class="mc-hc-caption">
+												<?php if ( $s_title ) : ?><strong><?php echo esc_html( $s_title ); ?></strong><?php endif; ?>
+												<?php if ( $s_link ) : ?><a href="<?php echo esc_url( $s_link ); ?>" class="mc-hc-link">View Details &rarr;</a><?php endif; ?>
+											</div>
+										<?php endif; ?>
+									</div>
+								</div>
+							<?php endif; ?>
 						</div>
-					</div>
+					<?php endforeach; ?>
 				</div>
 
-				<!-- Video 2: Second Video Review Positioned Right at Start/Top -->
-				<div class="mc-hero-vid-second-card">
-					<div class="mc-yt-facade mc-media-dark-grade mc-hero-vid-thumb" data-yt-id="<?php echo esc_attr( $hero_video_2['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $hero_video_2['title'] ); ?>">
-						<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $hero_video_2['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $hero_video_2['title'] ); ?>">
-						<div class="mc-yt-overlay mc-yt-overlay-sm">
-							<span class="mc-play-btn mc-play-btn-xs">▶</span>
-						</div>
+				<?php if ( count( $slides ) > 1 ) : ?>
+					<button type="button" class="mc-hc-arrow mc-hc-prev" aria-label="Previous slide">&#8249;</button>
+					<button type="button" class="mc-hc-arrow mc-hc-next" aria-label="Next slide">&#8250;</button>
+					<div class="mc-hc-dots" role="tablist" aria-label="Slide controls">
+						<?php foreach ( $slides as $idx => $sl ) : ?>
+							<button type="button" class="mc-hc-dot <?php echo 0 === $idx ? 'is-active' : ''; ?>" data-goto="<?php echo esc_attr( (string) $idx ); ?>" aria-label="Go to slide <?php echo esc_attr( (string) ( $idx + 1 ) ); ?>"></button>
+						<?php endforeach; ?>
 					</div>
-					<div class="mc-hero-vid-second-meta">
-						<span class="mc-pill-emerald" style="font-size:10px;padding:3px 9px;margin-bottom:6px;">★ TOP GRADUATE VIDEO REVIEW</span>
-						<strong><?php echo esc_html( $hero_video_2['title'] ); ?></strong>
-						<span><?php echo esc_html( $hero_video_2['subtitle'] ?? 'Verified NHS Graduate Story · Click to Play' ); ?></span>
-					</div>
-				</div>
+				<?php endif; ?>
 			</div>
 		</div>
 
-		<!-- High-Contrast 4-Stat Proof Bar -->
-		<div class="mc-stats-bar mc-stats-bar-dark">
-			<div class="mc-stat-cell">
-				<strong>10,000+</strong>
-				<span>Enrolled Students</span>
+		<?php
+		$hero_notices = ! empty( $h['notices'] ) && is_array( $h['notices'] ) ? $h['notices'] : array();
+		if ( empty( $hero_notices ) && ! empty( $h['notice_text'] ) ) {
+			$hero_notices = array(
+				array(
+					'badge' => $h['notice_badge'] ?? 'LIMITED OFFER',
+					'text'  => $h['notice_text'],
+					'url'   => $h['notice_url'] ?? $book_url,
+				),
+			);
+		}
+		if ( ! empty( $hero_notices ) ) :
+			?>
+			<div class="mc-full-notice-bar" id="mc-full-notice-bar" aria-live="polite">
+				<div class="mc-notice-track">
+					<?php foreach ( $hero_notices as $n_idx => $nt ) : ?>
+						<a href="<?php echo esc_url( ! empty( $nt['url'] ) ? $nt['url'] : $book_url ); ?>" class="mc-notice-item <?php echo 0 === $n_idx ? 'is-active' : ''; ?>">
+							<?php if ( ! empty( $nt['badge'] ) ) : ?>
+								<span class="mc-notice-badge"><span class="mc-notice-pulse" aria-hidden="true"></span><?php echo esc_html( $nt['badge'] ); ?></span>
+							<?php endif; ?>
+							<span class="mc-notice-copy"><?php echo esc_html( $nt['text'] ); ?></span>
+							<span class="mc-notice-cta">View Offer &rarr;</span>
+						</a>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( count( $hero_notices ) > 1 ) : ?>
+					<div class="mc-notice-controls">
+						<button type="button" class="mc-notice-nav mc-notice-prev" aria-label="Previous notice">&#8249;</button>
+						<span class="mc-notice-count">1 / <?php echo esc_html( (string) count( $hero_notices ) ); ?></span>
+						<button type="button" class="mc-notice-nav mc-notice-next" aria-label="Next notice">&#8250;</button>
+					</div>
+				<?php endif; ?>
 			</div>
-			<div class="mc-stat-cell">
-				<strong>99.6%</strong>
-				<span>Verified Pass Rate</span>
+		<?php endif; ?>
+	</div>
+	<script>
+	(function(){
+		var nbar = document.getElementById('mc-full-notice-bar');
+		if (!nbar) return;
+		var items = nbar.querySelectorAll('.mc-notice-item');
+		if (items.length < 2) return;
+		var countEl = nbar.querySelector('.mc-notice-count');
+		var cur = 0, nTimer = null, nPaused = false;
+		function showNotice(idx) {
+			items[cur].classList.remove('is-active');
+			cur = (idx + items.length) % items.length;
+			items[cur].classList.add('is-active');
+			if (countEl) countEl.textContent = (cur + 1) + ' / ' + items.length;
+		}
+		function startN() {
+			if (nTimer) clearInterval(nTimer);
+			if (!nPaused) nTimer = setInterval(function(){ showNotice(cur + 1); }, 4200);
+		}
+		var prevN = nbar.querySelector('.mc-notice-prev');
+		var nextN = nbar.querySelector('.mc-notice-next');
+		if (prevN) prevN.addEventListener('click', function(e){ e.preventDefault(); showNotice(cur - 1); startN(); });
+		if (nextN) nextN.addEventListener('click', function(e){ e.preventDefault(); showNotice(cur + 1); startN(); });
+		nbar.addEventListener('mouseenter', function(){ nPaused = true; if (nTimer) clearInterval(nTimer); });
+		nbar.addEventListener('mouseleave', function(){ nPaused = false; startN(); });
+		startN();
+	})();
+	</script>
+	<script>
+	(function(){
+		var box = document.getElementById('mc-hero-carousel');
+		if (!box) return;
+		var slides = box.querySelectorAll('.mc-hc-slide');
+		var dots = box.querySelectorAll('.mc-hc-dot');
+		if (slides.length < 2) return;
+		var cur = 0, timer = null, paused = false;
+
+		function goTo(n) {
+			slides[cur].classList.remove('is-active');
+			if (dots[cur]) dots[cur].classList.remove('is-active');
+			cur = (n + slides.length) % slides.length;
+			slides[cur].classList.add('is-active');
+			if (dots[cur]) dots[cur].classList.add('is-active');
+		}
+		function start() {
+			stop();
+			if (!paused) timer = setInterval(function(){ goTo(cur + 1); }, 4500);
+		}
+		function stop() {
+			if (timer) { clearInterval(timer); timer = null; }
+		}
+
+		var prev = box.querySelector('.mc-hc-prev');
+		var next = box.querySelector('.mc-hc-next');
+		if (prev) prev.addEventListener('click', function(){ goTo(cur - 1); start(); });
+		if (next) next.addEventListener('click', function(){ goTo(cur + 1); start(); });
+		dots.forEach(function(d){
+			d.addEventListener('click', function(){ goTo(parseInt(d.getAttribute('data-goto'), 10) || 0); start(); });
+		});
+
+		box.addEventListener('mouseenter', function(){ paused = true; stop(); });
+		box.addEventListener('mouseleave', function(){
+			if (!box.querySelector('iframe')) { paused = false; start(); }
+		});
+		box.addEventListener('click', function(e){
+			if (e.target.closest('.mc-yt-facade')) { paused = true; stop(); }
+		});
+		box.querySelectorAll('video').forEach(function(v){
+			v.addEventListener('play', function(){ paused = true; stop(); });
+			v.addEventListener('pause', function(){ paused = false; start(); });
+		});
+
+		var sx = 0;
+		box.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, { passive: true });
+		box.addEventListener('touchend', function(e){
+			var dx = e.changedTouches[0].clientX - sx;
+			if (Math.abs(dx) > 40) { goTo(dx < 0 ? cur + 1 : cur - 1); start(); }
+		}, { passive: true });
+
+		start();
+	})();
+	</script>
+</section>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'trust_strip' ) ) : ?>
+	<?php $ts = $hc['trust_strip']; ?>
+<!-- 2. TRUST & ACCREDITATION STRIP (FULL-WIDTH LIGHT BANNER DIRECTLY UNDER HERO) -->
+<section class="mc-home-trust-strip" aria-label="Trust and Accreditation">
+	<div class="mc-container">
+		<div class="mc-home-trust-grid">
+			<div class="mc-trust-item">
+				<span class="mc-trust-icon mc-trust-icon--gold" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+				</span>
+				<div class="mc-trust-body">
+					<strong><?php echo esc_html( $ts['item1_t'] ); ?></strong>
+					<span><?php echo esc_html( $ts['item1_s'] ); ?></span>
+				</div>
 			</div>
-			<div class="mc-stat-cell">
-				<strong>20+ Yrs</strong>
-				<span>London Training Since 2005</span>
+
+			<div class="mc-trust-item">
+				<span class="mc-trust-icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+				</span>
+				<div class="mc-trust-body">
+					<strong><?php echo esc_html( $ts['item2_t'] ); ?></strong>
+					<span><?php echo esc_html( $ts['item2_s'] ); ?></span>
+				</div>
 			</div>
-			<div class="mc-stat-cell">
-				<strong><?php echo esc_html( $rev_summary['rating'] ); ?> ★</strong>
-				<span>Student Satisfaction Rating</span>
+
+			<div class="mc-trust-item">
+				<span class="mc-trust-icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+				</span>
+				<div class="mc-trust-body">
+					<strong><?php echo esc_html( $ts['item3_t'] ); ?></strong>
+					<span><?php echo esc_html( $ts['item3_s'] ); ?></span>
+				</div>
+			</div>
+
+			<div class="mc-trust-item">
+				<span class="mc-trust-icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+				</span>
+				<div class="mc-trust-body">
+					<strong><?php echo esc_html( $ts['item4_t'] ); ?></strong>
+					<span><?php echo esc_html( $ts['item4_s'] ); ?></span>
+				</div>
 			</div>
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
-<!-- 2. ACCREDITED & RECOGNISED STRIP -->
-<section class="mc-accredited-section">
+<?php if ( $sec_on( 'why_train' ) ) : ?>
+	<?php
+	$wt        = $hc['why_train'];
+	$why_icons = array(
+		1 => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+		2 => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+		3 => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/><path d="M9 11l2 2 4-4"/></svg>',
+		4 => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
+	);
+	?>
+<!-- 3. COURSE OVERVIEW & KEY HIGHLIGHTS (4-COLUMN ICON GRID) -->
+<section class="mc-section mc-home-why-section">
 	<div class="mc-container">
-		<h2>Accredited &amp; Recognised Across <span>NHS &amp; UK Healthcare</span><br>Standards Since 2005</h2>
-		<div class="mc-accred-grid">
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#0C8870;"></span>
-				<div><strong>UKRLP</strong><span><?php echo esc_html( $s['ukrlp_number'] ); ?></span></div>
+		<div class="mc-section-head">
+			<?php if ( ! empty( $wt['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $wt['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $wt['title_prefix'] ); ?> <span><?php echo esc_html( $wt['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $wt['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $wt['subtitle'] ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="mc-home-why-grid">
+			<?php for ( $i = 1; $i <= 4; $i++ ) : ?>
+				<article class="mc-why-card">
+					<div class="mc-why-card-top">
+						<span class="mc-why-icon" aria-hidden="true"><?php echo $why_icons[ $i ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span class="mc-why-num" aria-hidden="true">0<?php echo (int) $i; ?></span>
+					</div>
+					<h3><?php echo esc_html( $wt[ 'card' . $i . '_t' ] ); ?></h3>
+					<p><?php echo esc_html( $wt[ 'card' . $i . '_d' ] ); ?></p>
+					<?php if ( ! empty( $wt[ 'card' . $i . '_tag' ] ) ) : ?>
+						<span class="mc-why-tag"><?php echo esc_html( $wt[ 'card' . $i . '_tag' ] ); ?></span>
+					<?php endif; ?>
+				</article>
+			<?php endfor; ?>
+		</div>
+	</div>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'upcoming_dates' ) ) : ?>
+	<?php $ud = $hc['upcoming_dates']; ?>
+<!-- 4. UPCOMING UK COURSE DATES & LOCATIONS (HIGH-CONVERTING FILTERABLE BOOKING TABLE) -->
+<section class="mc-section mc-section-surface" id="upcoming-dates">
+	<div class="mc-container">
+		<div class="mc-section-head">
+			<?php if ( ! empty( $ud['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $ud['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $ud['title_prefix'] ); ?> <span><?php echo esc_html( $ud['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $ud['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $ud['subtitle'] ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="mc-ppc-filters" role="group" aria-label="Filter upcoming dates by city">
+			<button type="button" class="mc-ppc-filter is-active" data-filter="london">London (West London W7)</button>
+			<span class="mc-london-soon-note">More Locations will be added soon</span>
+		</div>
+
+		<?php
+		$home_slots = mc_get_upcoming_bookable_slots( 8 );
+		$med_c      = $courses[0] ?? null;
+		$nonmed_c   = $courses[1] ?? null;
+		$med_id     = $med_c ? (int) $med_c['id'] : 0;
+		$nonmed_id  = $nonmed_c ? (int) $nonmed_c['id'] : $med_id;
+		$med_price  = $med_c ? '£' . number_format( (float) $med_c['price'], 0 ) : '£187';
+		$non_price  = $nonmed_c ? '£' . number_format( (float) $nonmed_c['price'], 0 ) : '£227';
+
+		$schedule_rows = array();
+		foreach ( array_slice( $home_slots, 0, 4 ) as $idx => $sl ) {
+			$is_nonmed       = ( 1 === $idx % 2 );
+			$schedule_rows[] = array(
+				'city_key'  => 'london',
+				'location'  => 'London — West London Clinic',
+				'pathway'   => $is_nonmed ? 'Non-Medical Beginners + Advance' : 'Medical Background Fast-Track',
+				'date'      => $sl['nice_date'],
+				'time'      => $sl['time_label'],
+				'orig'      => $is_nonmed ? '£299' : '£249',
+				'offer'     => $is_nonmed ? $non_price : $med_price,
+				'remaining' => (int) $sl['remaining'],
+				'course_id' => $is_nonmed ? $nonmed_id : $med_id,
+				'raw_date'  => $sl['date'],
+				'slot_id'   => (int) $sl['id'],
+			);
+		}
+		?>
+
+		<div class="mc-ppc-table-wrap mc-home-schedule-wrap">
+			<table class="mc-ppc-table mc-home-schedule-table">
+				<thead>
+					<tr>
+						<th>Location / Venue</th>
+						<th>Course Date</th>
+						<th>Course Fee</th>
+						<th>Availability</th>
+						<th>Action</th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $schedule_rows as $row ) : ?>
+						<?php
+						$rem      = (int) $row['remaining'];
+						$is_crit  = $rem <= 3;
+						$is_amber = $rem > 3 && $rem <= 5;
+						$pill_cls = $is_crit ? 'is-crit' : ( $is_amber ? 'is-low' : 'is-open-seats' );
+						?>
+						<tr data-row-type="<?php echo esc_attr( $row['city_key'] ); ?>">
+							<td data-label="Location / Venue">
+								<strong><?php echo esc_html( $row['location'] ); ?></strong>
+								<div class="mc-td-sub"><?php echo esc_html( $row['pathway'] ); ?></div>
+							</td>
+							<td data-label="Course Date">
+								<div class="mc-td-val">
+									<strong><?php echo esc_html( $row['date'] ); ?></strong>
+									<div class="mc-td-sub"><?php echo esc_html( $row['time'] ); ?></div>
+								</div>
+							</td>
+							<td data-label="Course Fee">
+								<div class="mc-td-val mc-td-val-price">
+									<span class="mc-price-strike"><?php echo esc_html( $row['orig'] ); ?></span>
+									<strong class="mc-price-offer"><?php echo esc_html( $row['offer'] ); ?></strong>
+								</div>
+							</td>
+							<td data-label="Availability">
+								<span class="mc-avail-pill <?php echo esc_attr( $pill_cls ); ?>">
+									<?php echo esc_html( $rem . ' Seats Left' ); ?>
+								</span>
+							</td>
+							<td data-label="Action">
+								<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-open-booking="1" data-course-id="<?php echo esc_attr( (string) $row['course_id'] ); ?>" data-date="<?php echo esc_attr( $row['raw_date'] ); ?>" data-slot-id="<?php echo esc_attr( (string) $row['slot_id'] ); ?>">
+									<?php echo esc_html( $ud['btn_label'] ?: 'Book Now →' ); ?>
+								</button>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'curriculum' ) ) : ?>
+	<?php $cu = $hc['curriculum']; ?>
+<!-- 5. WHAT YOU WILL LEARN (COMPLETE PHLEBOTOMY COURSE CURRICULUM — 6-MODULE ACCORDION) -->
+<section class="mc-section mc-home-curriculum-section" id="course-curriculum">
+	<div class="mc-container">
+		<div class="mc-section-head">
+			<?php if ( ! empty( $cu['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $cu['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $cu['title_prefix'] ); ?> <span><?php echo esc_html( $cu['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $cu['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $cu['subtitle'] ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="mc-faq-list mc-curriculum-list">
+			<?php for ( $i = 1; $i <= 6; $i++ ) : ?>
+				<?php
+				$m_title = $cu[ 'mod' . $i . '_t' ] ?? '';
+				$m_desc  = $cu[ 'mod' . $i . '_d' ] ?? '';
+				$m_tags  = array_filter( array_map( 'trim', explode( ',', (string) ( $cu[ 'mod' . $i . '_tags' ] ?? '' ) ) ) );
+				if ( '' === trim( (string) $m_title ) ) {
+					continue;
+				}
+				?>
+				<div class="mc-faq-item mc-curr-item<?php echo 1 === $i ? ' is-open' : ''; ?>">
+					<button type="button" class="mc-faq-q mc-curr-q" aria-expanded="<?php echo 1 === $i ? 'true' : 'false'; ?>">
+						<span class="mc-curr-head">
+							<span class="mc-curr-badge">0<?php echo (int) $i; ?></span>
+							<span class="mc-curr-title"><?php echo esc_html( $m_title ); ?></span>
+						</span>
+						<span class="mc-curr-toggle" aria-hidden="true">+</span>
+					</button>
+					<div class="mc-faq-a mc-curr-a">
+						<p><?php echo esc_html( $m_desc ); ?></p>
+						<?php if ( ! empty( $m_tags ) ) : ?>
+							<div class="mc-curr-tags">
+								<?php foreach ( $m_tags as $tg ) : ?>
+									<span><?php echo esc_html( $tg ); ?></span>
+								<?php endforeach; ?>
+							</div>
+						<?php endif; ?>
+					</div>
+				</div>
+			<?php endfor; ?>
+		</div>
+	</div>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'career' ) ) : ?>
+	<?php
+	$ca            = $hc['career'];
+	$left_bullets  = mc_split_lines( $ca['left_bullets'] );
+	$right_bullets = mc_split_lines( $ca['right_bullets'] );
+	?>
+<!-- 6. WHO IS THIS COURSE FOR & CAREER OPPORTUNITIES (DARK HIGH-CONTRAST 2-COLUMN SPLIT) -->
+<section class="mc-section mc-section-dark mc-home-career-section" id="who-should-enrol">
+	<div class="mc-container">
+		<div class="mc-section-head">
+			<?php if ( ! empty( $ca['kicker'] ) ) : ?>
+				<span class="mc-section-kicker mc-kicker-light"><?php echo esc_html( $ca['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2 style="color:#FFFFFF;"><?php echo esc_html( $ca['title_prefix'] ); ?> <span><?php echo esc_html( $ca['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $ca['subtitle'] ) ) : ?>
+				<p style="color:#94A3B8;"><?php echo esc_html( $ca['subtitle'] ); ?></p>
+			<?php endif; ?>
+		</div>
+
+		<div class="mc-career-split-grid">
+			<div class="mc-career-panel">
+				<div class="mc-career-panel-head">
+					<span class="mc-career-icon" aria-hidden="true">
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+					</span>
+					<div>
+						<span class="mc-career-kicker"><?php echo esc_html( $ca['left_kicker'] ); ?></span>
+						<h3><?php echo esc_html( $ca['left_title'] ); ?></h3>
+					</div>
+				</div>
+
+				<ul class="mc-career-list">
+					<?php foreach ( $left_bullets as $lb ) : ?>
+						<li><?php echo esc_html( $lb ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+
+				<div class="mc-career-foot-strip">
+					<strong><?php echo esc_html( $ca['left_foot_t'] ); ?></strong>
+					<span><?php echo esc_html( $ca['left_foot_s'] ); ?></span>
+				</div>
 			</div>
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#007F3B;"></span>
-				<div><strong>Skills for Health</strong><span>National Standards</span></div>
-			</div>
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#064E40;"></span>
-				<div><strong>The CPD</strong><span>Certification Service</span></div>
-			</div>
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#0C8870;"></span>
-				<div><strong>Live Bloods</strong><span>NHS Real Patients</span></div>
-			</div>
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#007F3B;"></span>
-				<div><strong>99.6% Pass Rate</strong><span>Verified Outcomes</span></div>
-			</div>
-			<div class="mc-accred-card">
-				<span class="mc-accred-dot" style="background:#0F172A;"></span>
-				<div><strong>Est. 2005</strong><span>West London W7 1LL</span></div>
+
+			<div class="mc-career-panel mc-career-panel--accent">
+				<div class="mc-career-panel-head">
+					<span class="mc-career-icon" aria-hidden="true">
+						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+					</span>
+					<div>
+						<span class="mc-career-kicker"><?php echo esc_html( $ca['right_kicker'] ); ?></span>
+						<h3><?php echo esc_html( $ca['right_title'] ); ?></h3>
+					</div>
+				</div>
+
+				<ul class="mc-career-list">
+					<?php foreach ( $right_bullets as $rb ) : ?>
+						<li><?php echo esc_html( $rb ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+
+				<div class="mc-salary-strip">
+					<div>
+						<small><?php echo esc_html( $ca['sal1_label'] ); ?></small>
+						<strong><?php echo esc_html( $ca['sal1_val'] ); ?></strong>
+					</div>
+					<div>
+						<small><?php echo esc_html( $ca['sal2_label'] ); ?></small>
+						<strong><?php echo esc_html( $ca['sal2_val'] ); ?></strong>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
-<!-- 3. ELIGIBILITY CHECKER + FEATURED CAREER-READY PHLEBOTOMY COURSES -->
-<section class="mc-section mc-section-surface" id="featured-courses">
+<?php if ( $sec_on( 'reviews' ) ) : ?>
+	<?php $rv = $hc['reviews']; ?>
+<!-- 7. STUDENT REVIEWS & SUCCESS STORIES (DASHBOARD-MANAGED AUTO-SLIDE DRAG CAROUSEL) -->
+<section class="mc-section mc-section-surface mc-home-stories-section" id="uk-graduate-reviews">
 	<div class="mc-container">
-		<div class="mc-elig-card">
-			<div class="mc-elig-head">
-				<div>
-					<span class="mc-section-kicker" style="margin-bottom:2px;">Instant Course Matcher</span>
-					<h3 style="font-size:20px;margin:0;">Check Your Eligibility in 5 Seconds</h3>
-				</div>
-				<form class="mc-elig-form" data-med-id="<?php echo esc_attr( (string) ( $courses[0]['id'] ?? 0 ) ); ?>" data-nonmed-id="<?php echo esc_attr( (string) ( $courses[1]['id'] ?? 0 ) ); ?>">
-					<label class="screen-reader-text" for="mc-elig-home">Select Your Background</label>
-					<select id="mc-elig-home" class="mc-elig-select">
-						<option value="">Select your current qualification / background...</option>
-						<option value="medical">Doctor / Junior Doctor / Overseas Medical Graduate</option>
-						<option value="medical">Registered Nurse / Midwife / Dental Nurse</option>
-						<option value="medical">Paramedic / Ambulance Practitioner</option>
-						<option value="medical">Healthcare Assistant (HCA) / GP Surgery Staff</option>
-						<option value="medical">Pharmacist / Biomedical Scientist / Lab Technician</option>
-						<option value="nonmedical">Complete Beginner (Zero Medical Experience)</option>
-						<option value="nonmedical">Career Changer / Sports / Gym / Non-Medical</option>
-					</select>
-					<button type="submit" class="mc-btn mc-btn-primary mc-btn-sm">Check Eligibility &rarr;</button>
-				</form>
+		<div class="mc-section-head">
+			<?php if ( ! empty( $rv['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $rv['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $rv['title_prefix'] ); ?> <span><?php echo esc_html( $rv['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $rv['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $rv['subtitle'] ); ?></p>
+			<?php endif; ?>
+
+			<div class="mc-stories-summary-pill" aria-label="Verified Google Reviews Summary">
+				<span class="mc-g-badge" aria-hidden="true">G</span>
+				<span class="mc-story-stars" aria-hidden="true">★★★★★</span>
+				<strong><?php echo esc_html( $rev_summary['rating'] ); ?> / 5.0</strong>
+				<span>Based on <?php echo esc_html( $rev_summary['count'] ); ?> Verified Student Reviews</span>
 			</div>
-			<div class="mc-elig-result" hidden></div>
 		</div>
+
+		<div class="mc-greviews-slider-wrap mc-drag-carousel" data-autoplay="5000">
+			<div class="mc-stories-viewport">
+				<div class="mc-stories-carousel-track">
+					<?php foreach ( $testimonials as $rev ) : ?>
+						<?php
+						$words    = preg_split( '/\s+/', trim( (string) $rev['name'] ) );
+						$initials = strtoupper( substr( (string) ( $words[0] ?? 'M' ), 0, 1 ) . substr( (string) ( $words[1] ?? '' ), 0, 1 ) );
+						$stars    = str_repeat( '★', max( 1, min( 5, (int) ( $rev['rating'] ?? 5 ) ) ) );
+						?>
+						<article class="mc-story-card mc-greview-card">
+							<div class="mc-story-top">
+								<span class="mc-story-stars" aria-label="<?php echo esc_attr( (string) ( $rev['rating'] ?? 5 ) ); ?> out of 5 stars"><?php echo esc_html( $stars ); ?></span>
+								<span class="mc-verified-pill">✓ Verified Graduate</span>
+							</div>
+							<p class="mc-story-quote">“<?php echo esc_html( $rev['text'] ); ?>”</p>
+							<div class="mc-story-foot">
+								<div class="mc-greview-author">
+									<span class="mc-avatar-circle"><?php echo esc_html( $initials ); ?></span>
+									<div>
+										<strong><?php echo esc_html( $rev['name'] ); ?></strong>
+										<span><?php echo esc_html( $rev['role'] ); ?></span>
+									</div>
+								</div>
+								<span class="mc-g-badge" aria-hidden="true">G</span>
+							</div>
+						</article>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<div class="mc-carousel-controls">
+				<button type="button" class="mc-carousel-btn mc-rev-prev" aria-label="Previous student reviews">&lsaquo;</button>
+				<div class="mc-carousel-dots" aria-label="Review slides"></div>
+				<button type="button" class="mc-carousel-btn mc-rev-next" aria-label="Next student reviews">&rsaquo;</button>
+			</div>
+		</div>
+
+		<?php if ( ! empty( $rv['cta_label'] ) ) : ?>
+			<div style="text-align:center;margin-top:26px;">
+				<a href="<?php echo esc_url( $rv['cta_url'] ?: mc_get_page_url( 'testimonials' ) ); ?>" class="mc-btn mc-btn-outline">
+					<?php echo esc_html( $rv['cta_label'] ); ?>
+				</a>
+			</div>
+		<?php endif; ?>
+	</div>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'featured_courses' ) ) : ?>
+	<?php $fc = $hc['featured_courses']; ?>
+<!-- FEATURED CAREER-READY PHLEBOTOMY COURSES + ELIGIBILITY CHECKER -->
+<section class="mc-section" id="featured-courses">
+	<div class="mc-container">
+		<?php if ( '1' === (string) ( $fc['show_eligibility'] ?? '1' ) ) : ?>
+			<div class="mc-elig-card">
+				<div class="mc-elig-head">
+					<div>
+						<span class="mc-section-kicker" style="margin-bottom:2px;">Instant Course Matcher</span>
+						<h3 style="font-size:20px;margin:0;">Check Your Eligibility in 5 Seconds</h3>
+					</div>
+					<form class="mc-elig-form" data-med-id="<?php echo esc_attr( (string) ( $courses[0]['id'] ?? 0 ) ); ?>" data-nonmed-id="<?php echo esc_attr( (string) ( $courses[1]['id'] ?? 0 ) ); ?>">
+						<label class="screen-reader-text" for="mc-elig-home">Select Your Background</label>
+						<select id="mc-elig-home" class="mc-elig-select">
+							<option value="">Select your current qualification / background...</option>
+							<option value="medical">Doctor / Junior Doctor / Overseas Medical Graduate</option>
+							<option value="medical">Registered Nurse / Midwife / Dental Nurse</option>
+							<option value="medical">Paramedic / Ambulance Practitioner</option>
+							<option value="medical">Healthcare Assistant (HCA) / GP Surgery Staff</option>
+							<option value="medical">Pharmacist / Biomedical Scientist / Lab Technician</option>
+							<option value="nonmedical">Complete Beginner (Zero Medical Experience)</option>
+							<option value="nonmedical">Career Changer / Sports / Gym / Non-Medical</option>
+						</select>
+						<button type="submit" class="mc-btn mc-btn-primary mc-btn-sm">Check Eligibility &rarr;</button>
+					</form>
+				</div>
+				<div class="mc-elig-result" hidden></div>
+			</div>
+		<?php endif; ?>
 
 		<div class="mc-section-head-split">
 			<div>
-				<span class="mc-section-kicker">In-Clinic London Training</span>
-				<h2>Featured Career-Ready Phlebotomy Courses</h2>
-				<p>Delivered face-to-face at 59A Greenford Avenue, London W7 1LL — choose your pathway and reserve your seat online.</p>
+				<?php if ( ! empty( $fc['kicker'] ) ) : ?>
+					<span class="mc-section-kicker"><?php echo esc_html( $fc['kicker'] ); ?></span>
+				<?php endif; ?>
+				<h2><?php echo esc_html( $fc['title'] ); ?></h2>
+				<?php if ( ! empty( $fc['subtitle'] ) ) : ?>
+					<p><?php echo esc_html( $fc['subtitle'] ); ?></p>
+				<?php endif; ?>
 			</div>
-			<a href="<?php echo esc_url( $courses_url ); ?>" class="mc-btn mc-btn-primary">View All Courses &rarr;</a>
+			<?php if ( ! empty( $fc['cta_label'] ) ) : ?>
+				<a href="<?php echo esc_url( $fc['cta_url'] ?: $courses_url ); ?>" class="mc-btn mc-btn-primary"><?php echo esc_html( $fc['cta_label'] ); ?></a>
+			<?php endif; ?>
 		</div>
 
 		<div class="mc-featured-courses-grid">
@@ -241,24 +804,32 @@ $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : 
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
-<!-- 4. CONSOLIDATED DARK-CONTRAST VIDEO GALLERY SECTION (Moved to Homepage) -->
-<?php if ( ! empty( $more_vid_revs ) ) : ?>
+<?php if ( $sec_on( 'video_gallery' ) && ! empty( $more_vid_revs ) ) : ?>
+	<?php $vg = $hc['video_gallery']; ?>
+<!-- CONSOLIDATED DARK-CONTRAST VIDEO GALLERY SECTION (Moved to Homepage) -->
 <section class="mc-section mc-section-dark" id="video-testimonials">
 	<div class="mc-container">
 		<div class="mc-section-head-split">
 			<div>
-				<span class="mc-section-kicker mc-kicker-light">Consolidated Video Gallery · Real Graduate Proof</span>
-				<h2 style="color:#FFFFFF;">Watch More Phlebotomy Graduate Stories</h2>
-				<p style="color:#94A3B8;">Hear directly from nurses, doctors, and beginners who qualified at our West London clinic.</p>
+				<?php if ( ! empty( $vg['kicker'] ) ) : ?>
+					<span class="mc-section-kicker mc-kicker-light"><?php echo esc_html( $vg['kicker'] ); ?></span>
+				<?php endif; ?>
+				<h2 style="color:#FFFFFF;"><?php echo esc_html( $vg['title'] ); ?></h2>
+				<?php if ( ! empty( $vg['subtitle'] ) ) : ?>
+					<p style="color:#94A3B8;"><?php echo esc_html( $vg['subtitle'] ); ?></p>
+				<?php endif; ?>
 			</div>
-			<a href="<?php echo esc_url( mc_get_page_url( 'testimonials' ) ); ?>" class="mc-btn mc-btn-dark-outline">View All Testimonials &rarr;</a>
+			<?php if ( ! empty( $vg['cta_label'] ) ) : ?>
+				<a href="<?php echo esc_url( $vg['cta_url'] ?: mc_get_page_url( 'testimonials' ) ); ?>" class="mc-btn mc-btn-dark-outline"><?php echo esc_html( $vg['cta_label'] ); ?></a>
+			<?php endif; ?>
 		</div>
 
 		<div class="mc-video-grid">
 			<?php foreach ( $more_vid_revs as $vid ) : ?>
 				<div class="mc-yt-card mc-yt-card-dark">
-					<div class="mc-yt-facade mc-media-dark-grade" data-yt-id="<?php echo esc_attr( $vid['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $vid['title'] ); ?>">
+					<div class="mc-yt-facade" data-yt-id="<?php echo esc_attr( $vid['id'] ); ?>" role="button" tabindex="0" aria-label="Play <?php echo esc_attr( $vid['title'] ); ?>">
 						<img src="https://i.ytimg.com/vi/<?php echo esc_attr( $vid['id'] ); ?>/hqdefault.jpg" alt="<?php echo esc_attr( $vid['title'] ); ?>" loading="lazy">
 						<div class="mc-yt-overlay mc-yt-overlay-sm">
 							<span class="mc-play-btn mc-play-btn-sm">▶</span>
@@ -275,106 +846,20 @@ $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : 
 </section>
 <?php endif; ?>
 
-<!-- 5. PHLEBOTOMY TRAINING LONDON — AUTHENTIC MAXIS OVERVIEW -->
-<section class="mc-section mc-section-surface" id="phlebotomy-london">
-	<div class="mc-container">
-		<div class="mc-editorial-card">
-			<div class="mc-editorial-head">
-				<span class="mc-section-kicker">West London Specialist Clinic · Est. 2005</span>
-				<h2>Phlebotomy Training London</h2>
-				<p class="mc-editorial-lead">
-					Aside from NHS in-house training, Maxis Healthcare is the only organisation delivering true, hands-on phlebotomy instruction with real patients during live blood-drawing sessions within NHS settings — supporting you from day one through NHS interview preparation.
-				</p>
-			</div>
-
-			<div class="mc-pathway-boxes">
-				<div class="mc-pathway-box">
-					<span class="mc-fc-cat">Medical Background Pathway · £187</span>
-					<h3>For Medical Background Students</h3>
-					<p>
-						Suitable for Nurses, Paramedics, Doctors, Overseas Medical Graduates, Pharmacists, Laboratory Staff, Biomedical Scientists, and Healthcare Professionals seeking fast-track UK venepuncture certification.
-					</p>
-					<?php if ( ! empty( $courses[0] ) ) : ?>
-						<a href="<?php echo esc_url( $courses[0]['permalink'] ); ?>" class="mc-link-arrow">Explore Medical Background Course &rarr;</a>
-					<?php endif; ?>
-				</div>
-
-				<div class="mc-pathway-box">
-					<span class="mc-fc-cat">Zero Experience Pathway · £227</span>
-					<h3>For Non-Medical Background Students</h3>
-					<p>
-						Specially designed for complete beginners with zero prior medical experience. Covers NHS theory, infection control, health &amp; safety, and extensive mannequin practice — followed by supervised Live Bloods with real patients.
-					</p>
-					<?php if ( ! empty( $courses[1] ) ) : ?>
-						<a href="<?php echo esc_url( $courses[1]['permalink'] ); ?>" class="mc-link-arrow">Explore Non-Medical Beginners Course &rarr;</a>
-					<?php endif; ?>
-				</div>
-			</div>
-
-			<div class="mc-editorial-foot">
-				<div>
-					<strong>Ready to start a new career and get certified?</strong>
-					<div style="font-size:13.5px;color:#64748B;">Kay Griffiths (Principal) &amp; Dr. S. A. Cheema (Course Director) · <a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>" style="font-weight:700;">Read Our Phlebotomy Career Guides &rarr;</a></div>
-				</div>
-				<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
-					Book Your Clinic Slot &rarr;
-				</a>
-			</div>
-		</div>
-	</div>
-</section>
-
-<!-- 6. DARK-CONTRAST 100% IRON-CLAD SATISFACTION GUARANTEE -->
-<section class="mc-section mc-section-dark" id="guarantee">
-	<div class="mc-container">
-		<div class="mc-guarantee-box mc-guarantee-box-dark">
-			<div>
-				<span class="mc-pill-emerald" style="margin-bottom:14px;">AN INDUSTRY FIRST · 99.6% PASS RATE</span>
-				<h2 style="font-size:clamp(26px,3vw,36px);margin-bottom:14px;color:#FFFFFF;">100% Iron-Clad Satisfaction Guarantee</h2>
-				<p class="mc-guarantee-quote" style="color:#E2E8F0;">
-					“If, by 12PM noon on the 1st day of training, you believe you’ve made a mistake &amp; that you don’t belong here or are otherwise disappointed, FOR ANY REASON we’ll refund your fees in full — <strong style="color:#FFFFFF;">PLUS £25 in documented travel expenses.</strong>”
-				</p>
-				<p style="font-size:13.5px;color:#94A3B8;font-weight:600;margin:0 0 18px;">
-					Kay Griffiths (Principal) &amp; Dr. Shahbaz A. Cheema (Course Director) · 59A Greenford Avenue, London W7 1LL
-				</p>
-
-				<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
-					<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
-						Reserve Risk-Free Today &rarr;
-					</a>
-					<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-sm">
-						Read Full Written Guarantee
-					</a>
-					<div style="display:flex;gap:8px;align-items:center;">
-						<?php if ( $ukrlp_img ) : ?>
-							<img src="<?php echo esc_url( $ukrlp_img ); ?>" alt="UKRLP 10029319" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
-						<?php endif; ?>
-						<?php if ( $sfh_img ) : ?>
-							<img src="<?php echo esc_url( $sfh_img ); ?>" alt="Skills for Health NOS" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
-						<?php endif; ?>
-					</div>
-				</div>
-			</div>
-
-			<div class="mc-cert-wrap">
-				<?php if ( $guar_cert_img ) : ?>
-					<img src="<?php echo esc_url( $guar_cert_img ); ?>" alt="100% Iron-Clad Satisfaction Guarantee Certificate" class="mc-cert-img">
-				<?php endif; ?>
-			</div>
-		</div>
-	</div>
-</section>
-
-<!-- 7. RESERVE YOUR SEAT — STREAMLINED LIVE CLINIC BOOKING SECTION -->
+<?php if ( $sec_on( 'direct_booking' ) ) : ?>
+	<?php $db = $hc['direct_booking']; ?>
+<!-- DIRECT CLINIC BOOKING SECTION -->
 <section class="mc-section mc-section-surface" id="book-now">
 	<div class="mc-container">
 		<div class="mc-booking-section-grid">
 			<div>
-				<span class="mc-section-kicker">Direct London Clinic Booking</span>
-				<h2 style="font-size:clamp(26px,3vw,34px);margin-bottom:12px;">Reserve Your Seat</h2>
-				<p style="color:#475569;margin-bottom:14px;">
-					Train face-to-face at <strong>59A Greenford Avenue, London W7 1LL</strong> (3–5 mins walk from Hanwell Station, Elizabeth Line). Pick an open clinic session below or click <strong>Select Date &amp; Time</strong> in the form.
-				</p>
+				<?php if ( ! empty( $db['kicker'] ) ) : ?>
+					<span class="mc-section-kicker"><?php echo esc_html( $db['kicker'] ); ?></span>
+				<?php endif; ?>
+				<h2 style="font-size:clamp(26px,3vw,34px);margin-bottom:12px;"><?php echo esc_html( $db['title'] ); ?></h2>
+				<?php if ( ! empty( $db['subtitle'] ) ) : ?>
+					<p style="color:#475569;margin-bottom:14px;"><?php echo esc_html( $db['subtitle'] ); ?></p>
+				<?php endif; ?>
 
 				<h3 style="font-size:16px;color:#064E40;margin:22px 0 8px;">Next Open Clinic Sessions</h3>
 				<?php if ( ! empty( $upcoming ) ) : ?>
@@ -408,8 +893,8 @@ $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : 
 					array(
 						'course_id' => 0,
 						'context'   => 'home_booking_section',
-						'title'     => 'Reserve Your Seat',
-						'subtitle'  => 'Choose course, click Select Date & Time, and proceed via PayPal.',
+						'title'     => $db['form_title'] ?: 'Reserve Your Seat',
+						'subtitle'  => $db['form_subtitle'] ?: 'Choose course, click Select Date & Time, and proceed via PayPal.',
 					)
 				);
 				?>
@@ -417,20 +902,76 @@ $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : 
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
-<!-- 8. CONSOLIDATED DARK-GRADED IMAGES GALLERY (Moved to Homepage + Full-Size Lightbox) -->
-<?php if ( ! empty( $gallery_imgs ) ) : ?>
-<section class="mc-section mc-section-dark" id="clinic-gallery">
+<?php if ( $sec_on( 'guarantee' ) ) : ?>
+	<?php $gu = $hc['guarantee']; ?>
+<!-- DARK-CONTRAST 100% IRON-CLAD SATISFACTION GUARANTEE -->
+<section class="mc-section mc-section-dark" id="guarantee">
+	<div class="mc-container">
+		<div class="mc-guarantee-box mc-guarantee-box-dark">
+			<div>
+				<?php if ( ! empty( $gu['pill'] ) ) : ?>
+					<span class="mc-pill-emerald" style="margin-bottom:14px;"><?php echo esc_html( $gu['pill'] ); ?></span>
+				<?php endif; ?>
+				<h2 style="font-size:clamp(26px,3vw,36px);margin-bottom:14px;color:#FFFFFF;"><?php echo esc_html( $gu['title'] ); ?></h2>
+				<?php if ( ! empty( $gu['quote'] ) ) : ?>
+					<p class="mc-guarantee-quote" style="color:#E2E8F0;"><?php echo esc_html( $gu['quote'] ); ?></p>
+				<?php endif; ?>
+				<?php if ( ! empty( $gu['credit'] ) ) : ?>
+					<p style="font-size:13.5px;color:#94A3B8;font-weight:600;margin:0 0 18px;"><?php echo esc_html( $gu['credit'] ); ?></p>
+				<?php endif; ?>
+
+				<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+					<?php if ( ! empty( $gu['cta1_label'] ) ) : ?>
+						<a href="<?php echo esc_url( $gu['cta1_url'] ?: '#upcoming-dates' ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
+							<?php echo esc_html( $gu['cta1_label'] ); ?>
+						</a>
+					<?php endif; ?>
+					<?php if ( ! empty( $gu['cta2_label'] ) ) : ?>
+						<a href="<?php echo esc_url( $gu['cta2_url'] ?: mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-sm">
+							<?php echo esc_html( $gu['cta2_label'] ); ?>
+						</a>
+					<?php endif; ?>
+					<div style="display:flex;gap:8px;align-items:center;">
+						<?php if ( $ukrlp_img ) : ?>
+							<img src="<?php echo esc_url( $ukrlp_img ); ?>" alt="UKRLP 10029319" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
+						<?php endif; ?>
+						<?php if ( $sfh_img ) : ?>
+							<img src="<?php echo esc_url( $sfh_img ); ?>" alt="Skills for Health NOS" style="height:42px;background:#fff;padding:4px 8px;border-radius:8px;">
+						<?php endif; ?>
+					</div>
+				</div>
+			</div>
+
+			<div class="mc-cert-wrap">
+				<?php if ( $guar_cert_img ) : ?>
+					<img src="<?php echo esc_url( $guar_cert_img ); ?>" alt="100% Iron-Clad Satisfaction Guarantee Certificate" class="mc-cert-img">
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+</section>
+<?php endif; ?>
+
+<?php if ( $sec_on( 'images_gallery' ) && ! empty( $gallery_imgs ) ) : ?>
+	<?php $ig = $hc['images_gallery']; ?>
+<!-- CONSOLIDATED DARK-GRADED IMAGES GALLERY (Moved to Homepage + Full-Size Lightbox) -->
+<section class="mc-section mc-section-surface" id="clinic-gallery">
 	<div class="mc-container">
 		<div class="mc-section-head">
-			<span class="mc-section-kicker mc-kicker-light">Inside Our West London Clinic</span>
-			<h2 style="color:#FFFFFF;">Phlebotomy Training Images Gallery</h2>
-			<p style="color:#94A3B8;">Real classroom &amp; hands-on dry lab sessions — click any image to expand full size in Lightbox.</p>
+			<?php if ( ! empty( $ig['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $ig['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $ig['title_prefix'] ); ?> <span><?php echo esc_html( $ig['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $ig['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $ig['subtitle'] ); ?></p>
+			<?php endif; ?>
 		</div>
 
 		<div class="mc-gallery-grid">
 			<?php foreach ( $gallery_imgs as $idx => $img ) : ?>
-				<button type="button" class="mc-gallery-item mc-media-dark-grade" data-lightbox-index="<?php echo esc_attr( (string) $idx ); ?>" data-lightbox-src="<?php echo esc_url( $img['full'] ); ?>" data-lightbox-caption="<?php echo esc_attr( $img['caption'] ); ?>">
+				<button type="button" class="mc-gallery-item" data-lightbox-index="<?php echo esc_attr( (string) $idx ); ?>" data-lightbox-src="<?php echo esc_url( $img['full'] ); ?>" data-lightbox-caption="<?php echo esc_attr( $img['caption'] ); ?>">
 					<img src="<?php echo esc_url( $img['thumb'] ); ?>" alt="<?php echo esc_attr( $img['caption'] ?: 'Maxis Healthcare Phlebotomy Training' ); ?>" loading="lazy">
 					<span class="mc-gallery-zoom" aria-hidden="true">⤢</span>
 					<?php if ( ! empty( $img['caption'] ) ) : ?>
@@ -443,69 +984,78 @@ $more_vid_revs = count( $all_vid_revs ) > 1 ? array_slice( $all_vid_revs, 1 ) : 
 </section>
 <?php endif; ?>
 
-<!-- 9. VERIFIED GRADUATE TESTIMONIALS — GOOGLE REVIEWS CAROUSEL -->
-<section class="mc-section" id="reviews">
+<?php if ( $sec_on( 'faqs' ) ) : ?>
+	<?php $fq_sec = $hc['faqs']; ?>
+<!-- 8. FREQUENTLY ASKED QUESTIONS (HIGH-INTENT BUYER OBJECTION ACCORDION) -->
+<section class="mc-section mc-home-faq-section" id="home-faqs">
 	<div class="mc-container">
 		<div class="mc-section-head">
-			<span class="mc-section-kicker">Verified Graduate Testimonials</span>
-			<h2>What Our Phlebotomy Graduates Say</h2>
-			<p>Real feedback from nurses, doctors, career changers, and newly certified NHS phlebotomists trained in London.</p>
+			<?php if ( ! empty( $fq_sec['kicker'] ) ) : ?>
+				<span class="mc-section-kicker"><?php echo esc_html( $fq_sec['kicker'] ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $fq_sec['title_prefix'] ); ?> <span><?php echo esc_html( $fq_sec['title_highlight'] ); ?></span></h2>
+			<?php if ( ! empty( $fq_sec['subtitle'] ) ) : ?>
+				<p><?php echo esc_html( $fq_sec['subtitle'] ); ?></p>
+			<?php endif; ?>
 		</div>
 
-		<div class="mc-greviews-slider-wrap">
-			<div class="mc-greviews-layout">
-				<div class="mc-greviews-summary">
-					<span class="mc-greviews-thumb" aria-hidden="true">👍</span>
-					<div style="padding-top:16px;">
-						<strong style="display:block;font-size:17px;margin-bottom:6px;">Google Reviews</strong>
-						<div style="color:#007F3B;font-size:18px;letter-spacing:2px;">★★★★★</div>
-					</div>
-					<div class="mc-greviews-metrics">
-						<div><strong><?php echo esc_html( $rev_summary['rating'] ); ?></strong><span>Rating</span></div>
-						<div><strong><?php echo esc_html( $rev_summary['count'] ); ?></strong><span>Reviews</span></div>
-					</div>
-					<div style="font-size:13px;font-weight:700;color:#334155;">
-						<span style="color:#4285F4;font-weight:800;font-size:16px;">G</span> Customer Reviews <span style="color:#007F3B;">✓</span>
+		<div class="mc-faq-list mc-curriculum-list">
+			<?php for ( $i = 1; $i <= 5; $i++ ) : ?>
+				<?php
+				$q = $fq_sec[ 'faq' . $i . '_q' ] ?? '';
+				$a = $fq_sec[ 'faq' . $i . '_a' ] ?? '';
+				if ( '' === trim( (string) $q ) ) {
+					continue;
+				}
+				?>
+				<div class="mc-faq-item mc-curr-item<?php echo 1 === $i ? ' is-open' : ''; ?>">
+					<button type="button" class="mc-faq-q mc-curr-q" aria-expanded="<?php echo 1 === $i ? 'true' : 'false'; ?>">
+						<span class="mc-curr-head">
+							<span class="mc-curr-badge">0<?php echo (int) $i; ?></span>
+							<span class="mc-curr-title"><?php echo esc_html( $q ); ?></span>
+						</span>
+						<span class="mc-curr-toggle" aria-hidden="true">+</span>
+					</button>
+					<div class="mc-faq-a mc-curr-a">
+						<p style="margin-bottom:0;"><?php echo esc_html( $a ); ?></p>
 					</div>
 				</div>
+			<?php endfor; ?>
+		</div>
+	</div>
+</section>
+<?php endif; ?>
 
-				<div class="mc-greviews-track">
-					<?php foreach ( $testimonials as $rev ) : ?>
-						<?php
-						$words    = preg_split( '/\s+/', trim( (string) $rev['name'] ) );
-						$initials = strtoupper( substr( (string) ( $words[0] ?? 'M' ), 0, 1 ) . substr( (string) ( $words[1] ?? '' ), 0, 1 ) );
-						$stars    = str_repeat( '★', max( 1, min( 5, (int) ( $rev['rating'] ?? 5 ) ) ) );
-						?>
-						<article class="mc-greview-card">
-							<div>
-								<div class="mc-greview-top">
-									<span class="mc-stars"><?php echo esc_html( $stars ); ?></span>
-									<span class="mc-verified-pill">✓ VERIFIED</span>
-								</div>
-								<p class="mc-greview-text"><?php echo esc_html( $rev['text'] ); ?></p>
-							</div>
-							<div class="mc-greview-foot">
-								<div class="mc-greview-author">
-									<span class="mc-avatar-circle"><?php echo esc_html( $initials ); ?></span>
-									<div>
-										<strong><?php echo esc_html( $rev['name'] ); ?></strong>
-										<span><?php echo esc_html( $rev['role'] ); ?></span>
-									</div>
-								</div>
-								<span class="mc-g-badge" aria-hidden="true">G</span>
-							</div>
-						</article>
-					<?php endforeach; ?>
-				</div>
+<?php if ( $sec_on( 'final_cta' ) ) : ?>
+	<?php $fcta = $hc['final_cta']; ?>
+<!-- 9. FINAL CALL-TO-ACTION BANNER -->
+<section class="mc-section mc-home-final-cta-section" id="final-cta">
+	<div class="mc-container">
+		<div class="mc-dark-cta-banner mc-final-cta-card">
+			<div>
+				<?php if ( ! empty( $fcta['pill'] ) ) : ?>
+					<span class="mc-pill-emerald" style="margin-bottom:12px;"><?php echo esc_html( $fcta['pill'] ); ?></span>
+				<?php endif; ?>
+				<h2><?php echo esc_html( $fcta['title_prefix'] ); ?> <span><?php echo esc_html( $fcta['title_highlight'] ); ?></span></h2>
+				<?php if ( ! empty( $fcta['subtitle'] ) ) : ?>
+					<p><?php echo esc_html( $fcta['subtitle'] ); ?></p>
+				<?php endif; ?>
 			</div>
-
-			<div class="mc-carousel-controls">
-				<button type="button" class="mc-carousel-btn mc-rev-prev" aria-label="Previous reviews">&lsaquo;</button>
-				<div class="mc-carousel-dots"></div>
-				<button type="button" class="mc-carousel-btn mc-rev-next" aria-label="Next reviews">&rsaquo;</button>
+			<div class="mc-final-cta-actions">
+				<?php if ( ! empty( $fcta['cta1_label'] ) ) : ?>
+					<a href="<?php echo esc_url( $fcta['cta1_url'] ?: '#upcoming-dates' ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">
+						<?php echo esc_html( $fcta['cta1_label'] ); ?>
+					</a>
+				<?php endif; ?>
+				<?php if ( ! empty( $fcta['cta2_label'] ) ) : ?>
+					<a href="<?php echo esc_url( $fcta['cta2_url'] ?: mc_get_page_url( 'contact' ) ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-lg">
+						<?php echo esc_html( $fcta['cta2_label'] ); ?>
+					</a>
+				<?php endif; ?>
 			</div>
 		</div>
 	</div>
 </section>
+<?php endif; ?>
 
 <?php get_footer(); ?>

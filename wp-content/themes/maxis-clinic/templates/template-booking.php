@@ -25,10 +25,10 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 		<div style="font-size:13px;color:#64748B;margin-bottom:10px;">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#64748B;">Home</a> / <strong style="color:#0F172A;">Book Your Clinic Slot</strong>
 		</div>
-		<span class="mc-section-kicker">West London Clinic · 59A Greenford Ave, W7 1LL</span>
-		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:10px;">Book Your Clinic Slot</h1>
+		<span class="mc-section-kicker"><?php echo esc_html( mc_pf( 'kicker', 'West London Clinic · 59A Greenford Ave, W7 1LL' ) ); ?></span>
+		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:10px;"><?php echo esc_html( mc_pf( 'h1', 'Book Your Clinic Slot' ) ); ?></h1>
 		<p style="color:#475569;margin:0 0 22px;">
-			Reserve your in-clinic Phlebotomy training date in under 60 seconds. Small groups (max 10 learners), taught by daily NHS practitioners, backed by our 100% Iron-Clad Satisfaction Guarantee.
+			<?php echo esc_html( mc_pf( 'subtitle', 'Reserve your in-clinic Phlebotomy training date in under 60 seconds. Small groups (max 10 learners), taught by daily NHS practitioners, backed by our 100% Iron-Clad Satisfaction Guarantee.' ) ); ?>
 		</p>
 
 		<div class="mc-booking-steps-strip">

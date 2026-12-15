@@ -43,10 +43,10 @@ $faqs = array(
 		<div style="font-size:13px;color:#64748B;margin-bottom:14px;">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#64748B;">Home</a> / <strong style="color:#0F172A;">Contact Us</strong>
 		</div>
-		<span class="mc-section-kicker">We’re Here to Help</span>
-		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:10px;">Get in Touch With Our Team</h1>
+		<span class="mc-section-kicker"><?php echo esc_html( mc_pf( 'kicker', 'We’re Here to Help' ) ); ?></span>
+		<h1 style="font-size:clamp(30px,3.8vw,44px);margin-bottom:10px;"><?php echo esc_html( mc_pf( 'h1', 'Get in Touch With Our Team' ) ); ?></h1>
 		<p style="color:#475569;max-width:600px;margin:0;">
-			Have questions about courses, accreditation, payments, or clinic training at Maxis Healthcare? Our dedicated advisors are ready to assist you.
+			<?php echo esc_html( mc_pf( 'subtitle', 'Have questions about courses, accreditation, payments, or clinic training at Maxis Healthcare? Our dedicated advisors are ready to assist you.' ) ); ?>
 		</p>
 
 		<div class="mc-contact-pills">

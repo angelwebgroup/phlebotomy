@@ -49,28 +49,40 @@ function mc_register_admin_menus() {
 		'mc_render_admin_paypal_page'
 	);
 
-	add_submenu_page(
-		'mc-bookings',
-		__( 'Phlebotomy Images Gallery', 'maxis-clinic' ),
-		__( 'Images Gallery', 'maxis-clinic' ),
+	add_menu_page(
+		__( 'Gallery', 'maxis-clinic' ),
+		__( 'Gallery', 'maxis-clinic' ),
 		'manage_options',
 		'mc-gallery',
-		'mc_render_admin_gallery_page'
+		'mc_render_admin_gallery_page',
+		'dashicons-format-gallery',
+		27
 	);
 
-	add_submenu_page(
-		'mc-bookings',
-		__( 'Testimonials (Video & Text)', 'maxis-clinic' ),
+	add_menu_page(
+		__( 'Testimonials', 'maxis-clinic' ),
 		__( 'Testimonials', 'maxis-clinic' ),
 		'manage_options',
 		'mc-reviews',
-		'mc_render_admin_reviews_page'
+		'mc_render_admin_reviews_page',
+		'dashicons-format-quote',
+		28
+	);
+
+	add_menu_page(
+		__( 'Clinic Settings', 'maxis-clinic' ),
+		__( 'Clinic Settings', 'maxis-clinic' ),
+		'manage_options',
+		'mc-settings',
+		'mc_render_admin_settings_page',
+		'dashicons-admin-generic',
+		29
 	);
 
 	add_submenu_page(
-		'mc-bookings',
-		__( 'Clinic & PPC Settings', 'maxis-clinic' ),
-		__( 'Clinic & PPC Settings', 'maxis-clinic' ),
+		'mc-settings',
+		__( 'Clinic Settings', 'maxis-clinic' ),
+		__( 'Clinic Settings', 'maxis-clinic' ),
 		'manage_options',
 		'mc-settings',
 		'mc_render_admin_settings_page'
@@ -930,7 +942,7 @@ function mc_render_admin_reviews_page() {
 						<thead>
 							<tr>
 								<th style="width:18%;">Graduate Name</th>
-								<th style="width:18%;">Role / Badge</th>
+								<th style="width:20%;">City / Role</th>
 								<th style="width:75px;">Stars</th>
 								<th>Review Text</th>
 								<th style="width:60px;text-align:center;">Active</th>
@@ -941,7 +953,7 @@ function mc_render_admin_reviews_page() {
 							<?php foreach ( $reviews as $idx => $rev ) : ?>
 								<tr>
 									<td><input type="text" class="widefat" name="rev_name[<?php echo esc_attr( (string) $idx ); ?>]" value="<?php echo esc_attr( $rev['name'] ?? '' ); ?>" placeholder="Graduate Name"></td>
-									<td><input type="text" class="widefat" name="rev_role[<?php echo esc_attr( (string) $idx ); ?>]" value="<?php echo esc_attr( $rev['role'] ?? '' ); ?>" placeholder="Verified Graduate"></td>
+									<td><input type="text" class="widefat" name="rev_role[<?php echo esc_attr( (string) $idx ); ?>]" value="<?php echo esc_attr( $rev['role'] ?? '' ); ?>" placeholder="e.g., London · NHS Phlebotomist"></td>
 									<td>
 										<select class="widefat" name="rev_rating[<?php echo esc_attr( (string) $idx ); ?>]">
 											<?php for ( $st = 5; $st >= 1; $st-- ) : ?>
@@ -987,7 +999,6 @@ function mc_render_admin_settings_page() {
 			'admin_notify_email', 'address_line', 'stations_note', 'tfl_url', 'map_embed_src',
 			'announcement_text', 'ukrlp_number', 'footer_accred_note', 'pass_rate', 'guarantee_title', 'guarantee_text',
 			'facebook_url', 'twitter_url', 'youtube_url',
-			'gtm_id', 'ga4_id', 'google_ads_id', 'google_ads_label', 'meta_pixel_id',
 			'post_submit_action', 'auto_paypal_delay',
 		);
 
@@ -1011,7 +1022,7 @@ function mc_render_admin_settings_page() {
 		$current['float_whatsapp_enabled'] = isset( $_POST['float_whatsapp_enabled'] ) ? '1' : '0';
 
 		update_option( 'mc_clinic_settings', $current, false );
-		$notice = 'Clinic & PPC settings saved.';
+		$notice = 'Clinic settings saved.';
 	}
 
 	$s = mc_get_settings();
@@ -1019,8 +1030,8 @@ function mc_render_admin_settings_page() {
 	<div class="wrap mc-admin-wrap">
 		<div class="mc-admin-header">
 			<div>
-				<h1>Clinic &amp; PPC Tracking Settings</h1>
-				<p>Configure clinic contact details, instant lead notification email, and Google Ads / GTM / GA4 / Meta Pixel conversion tracking.</p>
+				<h1>Clinic Settings</h1>
+				<p>Configure clinic contact details, instant lead notification email, and booking confirmation behaviour.</p>
 			</div>
 		</div>
 
@@ -1056,13 +1067,7 @@ function mc_render_admin_settings_page() {
 					<p><label>Footer Bottom Accreditation Note (leave blank to hide)</label><input type="text" name="footer_accred_note" class="widefat" value="<?php echo esc_attr( $s['footer_accred_note'] ); ?>" placeholder="UKRLP Reg. 10029319 · Skills for Health NOS Aligned"></p>
 
 					<hr>
-					<h3>Floating Quick-Contact Buttons</h3>
-					<p>
-						<label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;">
-							<input type="checkbox" name="float_phone_enabled" value="1" <?php checked( '1', (string) ( $s['float_phone_enabled'] ?? '1' ) ); ?>>
-							Enable Floating Phone / Call Button (positioned above WhatsApp)
-						</label>
-					</p>
+					<h3>Floating Quick-Contact Button</h3>
 					<p>
 						<label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;">
 							<input type="checkbox" name="float_whatsapp_enabled" value="1" <?php checked( '1', (string) ( $s['float_whatsapp_enabled'] ?? '1' ) ); ?>>
@@ -1073,22 +1078,11 @@ function mc_render_admin_settings_page() {
 				</div>
 
 				<div class="mc-settings-card">
-					<h2>PPC Ads &amp; Conversion Tracking</h2>
-					<p class="description">Every booking pushes a <code>booking_lead_submitted</code> event to <code>window.dataLayer</code> and routes to <code><?php echo esc_html( mc_get_thank_you_url() ); ?></code> for clean Google Ads conversion tracking.</p>
-					<p><label>Google Tag Manager Container ID (e.g., GTM-XXXXXXX)</label><input type="text" name="gtm_id" class="widefat" value="<?php echo esc_attr( $s['gtm_id'] ); ?>" placeholder="GTM-XXXXXXX"></p>
-					<p><label>Google Analytics 4 Measurement ID (e.g., G-XXXXXXXXXX)</label><input type="text" name="ga4_id" class="widefat" value="<?php echo esc_attr( $s['ga4_id'] ); ?>" placeholder="G-XXXXXXXXXX"></p>
-					<div class="mc-form-row-2">
-						<p><label>Google Ads Conversion ID</label><input type="text" name="google_ads_id" class="widefat" value="<?php echo esc_attr( $s['google_ads_id'] ); ?>" placeholder="AW-123456789"></p>
-						<p><label>Google Ads Conversion Label</label><input type="text" name="google_ads_label" class="widefat" value="<?php echo esc_attr( $s['google_ads_label'] ); ?>" placeholder="AbCdEfGhIjK"></p>
-					</div>
-					<p><label>Meta / Facebook Pixel ID</label><input type="text" name="meta_pixel_id" class="widefat" value="<?php echo esc_attr( $s['meta_pixel_id'] ); ?>" placeholder="123456789012345"></p>
-
-					<hr>
-					<h3>After Booking Submission Behaviour</h3>
+					<h2>Booking Confirmation Behaviour</h2>
 					<p>
 						<label>Confirmation Experience</label>
 						<select name="post_submit_action" class="widefat">
-							<option value="thank_you" <?php selected( $s['post_submit_action'], 'thank_you' ); ?>>Redirect to Dedicated /booking-confirmed/ Page (Recommended for Google Ads URL Tracking)</option>
+							<option value="thank_you" <?php selected( $s['post_submit_action'], 'thank_you' ); ?>>Redirect to Dedicated /booking-confirmed/ Page</option>
 							<option value="inline" <?php selected( $s['post_submit_action'], 'inline' ); ?>>Show Instant Confirmation + PayPal Button Inline</option>
 						</select>
 					</p>
@@ -1098,10 +1092,8 @@ function mc_render_admin_settings_page() {
 					</p>
 
 					<hr>
-					<h3>Dedicated PPC Landing Page URL (noindex, nofollow)</h3>
-					<p>Point your Google Ads / Meta Ads directly to:<br>
-						<code><?php echo esc_html( mc_get_page_url( 'phlebotomy-training-course' ) ); ?></code>
-					</p>
+					<h3>Dedicated Landing Page URL</h3>
+					<p><code><?php echo esc_html( mc_get_page_url( 'phlebotomy-training-course' ) ); ?></code></p>
 				</div>
 			</div>
 

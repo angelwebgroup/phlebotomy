@@ -83,43 +83,75 @@ function mc_seed_blog_articles() {
 		array(
 			'slug'    => 'what-is-phlebotomy-guide',
 			'old'     => 'what-is-phlebotomy',
-			'title'   => 'What is Phlebotomy? Role, Daily Work & Diagnostic Importance',
-			'excerpt' => 'In plain terms, learn what a phlebotomist does every day, how diagnostic blood collection differs from blood donation, and why phlebotomists are essential to healthcare.',
-			'content' => '<p>Phlebotomy is the clinical practice of drawing blood from patients at the request of a doctor or medical practitioner so the specimen can be safely labelled and analysed in a hospital laboratory for accurate diagnosis and health monitoring.</p>'
-				. '<h2>Diagnostic Blood Collection vs. Blood Donation</h2>'
-				. '<p>Unlike blood donation — where blood is donated to help another person — diagnostic phlebotomy collects targeted blood samples in specialised Vacutainer tubes following the strict CLSI Order of Draw so doctors can assess the patient’s own health markers.</p>'
-				. '<h2>Where Phlebotomists Work</h2>'
-				. '<p>Phlebotomists work across NHS hospital wards, outpatient blood clinics, GP surgeries, private diagnostic labs, and community home-visit services — serving as a vital, reassuring point of contact for every patient.</p>',
+			'title'   => 'What is Phlebotomy?',
+			'excerpt' => 'Phlebotomy is the act or practice of bloodletting as a therapeutic measure — and today, collecting diagnostic blood samples safely for hospital laboratories.',
+			'content' => '<p>Phlebotomy is the act or practice of bloodletting as a therapeutic measure.</p>'
+				. '<p>In layman’s terms, for you and me, that means collecting blood from patients that have been sent to you by their doctor or medical practitioner.</p>'
+				. '<p>A phlebotomist is the person qualified and given the responsibility of taking that blood from the patient and sending it onto the hospital laboratory for diagnosis.</p>'
+				. '<p>The health and state of someone’s blood will tell the doctor the health of their body and usually highlight what they may be suffering from.</p>'
+				. '<p>Phlebotomy is usually carried out in a hospital or clinic environment or even at your doctor’s surgery. Occasionally, by doctor’s request, you, as the phlebotomist can even visit the patient in their home to collect the blood, especially if they are too ill or weak to attend at the hospital, but this is very rare.</p>'
+				. '<p>Most doctors surgeries these days run phlebotomy clinics once or twice a week where patients will visit the surgery just to give their blood. This is different from blood donation where the giver is giving away blood to be used by someone else in need of it. A phlebotomist collects blood so it can be examined in a laboratory to check how healthy the patient is.</p>'
+				. '<p>There are many different tests done on your blood these days to really find out the health of your blood. A phlebotomist usually doesn’t get involved in the diagnosis or analysis. Instead, the phlebotomist’s job is to take the blood in as healthy and comfortable a way as possible from the patient.</p>'
+				. '<p>A phlebotomist usually takes up to 30 to 50 samples in a full-day so you can rest assured they have lots and lots of experience.</p>'
+				. '<p>These days blood collection has changed from being therapeutic to being diagnostic and there are many different types of diagnostic tests available. Phlebotomists have become key players on the health care team and also play an important role in the health center.</p>'
+				. '<p>The job of the phlebotomist is to provide specimens for accurate and reliable test results as quickly as possible. The blood sample is labelled and sent to the lab usually the same day where it will be examined.</p>'
+				. '<p>Phlebotomists are professionals and must conduct themselves accordingly. They must maintain a clean and neat appearance and must treat the patient with a gentle touch in a calm and unhurried manner. Customer satisfaction plays a big role in being a successful phlebotomist.</p>',
 		),
 		array(
 			'slug'    => 'why-become-a-phlebotomist-guide',
 			'old'     => 'why-become-a-phlebotomist',
-			'title'   => 'Why Become a Phlebotomist? 6 Reasons to Start Your UK Healthcare Career',
-			'excerpt' => 'Discover why phlebotomy offers one of the fastest, most recession-proof entries into NHS and private UK healthcare — even with zero prior experience.',
-			'content' => '<p>Across the United Kingdom, there is a sustained shortage of properly trained, certified phlebotomists across both NHS hospitals and private clinics. Whether you are starting fresh or upskilling within healthcare, phlebotomy opens immediate clinical doors.</p>'
-				. '<ol>'
-				. '<li><strong>Zero Medical Experience Needed:</strong> A proven stepping stone into the medical arena for complete beginners and career changers.</li>'
-				. '<li><strong>Fast-Track Qualification:</strong> Complete Part One in 1 full clinic day plus supervised Part Two Live Bloods — far faster than multi-year healthcare degrees.</li>'
-				. '<li><strong>High UK Demand &amp; Job Security:</strong> Healthcare is one of the most resilient, recession-proof sectors in the UK economy.</li>'
-				. '<li><strong>Boost Existing Healthcare Value:</strong> Nurses, HCAs, dental nurses, and practitioners become significantly more valuable with certified venepuncture skills.</li>'
-				. '<li><strong>People-Focused Clinical Work:</strong> Meet and support patients from all walks of life alongside doctors, nurses, and laboratory specialists.</li>'
-				. '<li><strong>Career Progression:</strong> Use phlebotomy as a clinical foundation toward nursing, biomedical science, or specialist practitioner roles.</li>'
-				. '</ol>',
+			'title'   => 'Why become a Phlebotomist?',
+			'excerpt' => 'Hey phlebotomy is fun — discover the best reasons why you should become a phlebotomist today and step into a secure healthcare career.',
+			'content' => '<p><strong>Hey phlebotomy is fun …</strong></p>'
+				. '<p>Here are some of the best reasons why you should become a phlebotomist today:</p>'
+				. '<ul>'
+				. '<li>Phlebotomy is an excellent way to get into the medical arena. Many people who have zero medical experience learn phlebotomy as a step ladder into a new career in healthcare.</li>'
+				. '<li>Phlebotomy is a sector in healthcare that is under skilled. There are not enough good quality phlebotomists out there and to date, there is a shortage of phlebotomists in the industry.</li>'
+				. '<li>You could be qualified in phlebotomy in less than one month! It takes ONE TRAINING COURSE plus, maybe at least one month’s experience to get a starting job in the sector. There are very few healthcare sectors you can get into so quickly and easily.</li>'
+				. '<li>If you’re already in healthcare, then by learning phlebotomy you will become more valuable to your employer. Your employer will be able to use your phlebotomy skills to provide an in-house phlebotomy service to his patients.</li>'
+				. '<li>If you like interacting with a wide variety of people from all walks of life then guess what. As a phlebotomist you get to do this every day.</li>'
+				. '<li>Job security. If you’re looking for job security in a time when companies are going bust every day, well, I have to tell you, the Healthcare Sectors have never bounced a pay cheque.</li>'
+				. '<li>Did I mention that it’s fun!</li>'
+				. '</ul>'
+				. '<p>You can learn phlebotomy easily and quickly. Learn more about how Maxis can help you become a competent phlebotomist quickly and easily…</p>',
 		),
 		array(
 			'slug'    => 'how-to-become-a-phlebotomist-uk',
 			'old'     => 'how-to-become-a-phlebotomist',
-			'title'   => 'How to Become a Certified Phlebotomist in the UK (Step-by-Step)',
-			'excerpt' => 'Step-by-step roadmap from zero experience to NHS-accepted Phlebotomy Certificate of Competence, clinical placement, and NHS interview preparation.',
-			'content' => '<p>Becoming a certified phlebotomist in the UK is straightforward when you train with an accredited, clinically supervised provider:</p>'
+			'title'   => 'How to become a Phlebotomist? Become a Phlebotomist … As Rapidly As Possible',
+			'excerpt' => 'Phlebotomy is very rewarding, always in demand, and a great way to begin a long, exciting, and lucrative career in healthcare.',
+			'content' => '<p>If you are considering a career as a Phlebotomist – congratulations! Phlebotomy is very rewarding, it is always in demand, and it’s a great way to begin a long, exciting, and lucrative career in healthcare.</p>'
+				. '<p>There are two ways that you can become a phlebotomist:</p>'
+				. '<ul>'
+				. '<li>Learning “on the job” if you are already in the healthcare field.</li>'
+				. '<li>If you are not already in the healthcare field, get training to become qualified to land a phlebotomy position.</li>'
+				. '</ul>'
+				. '<p>Unless you are already in healthcare, on-the-job-training (OJT) isn’t really an option for you, and even if you are in healthcare already, this is not ideal. The drawback with OJT is that you will not have a Certificate of Competency, which is valuable because it is proof to any employer that you are well-qualified and dedicated.</p>'
+				. '<p><strong>Candidates with a Certificate of Competency are almost always hired before those without one!</strong></p>'
+				. '<p>For non-medical practitioners, as well as healthcare workers who want to become phlebotomists as soon as possible, top-notch phlebotomy training is your best option.</p>'
+				. '<h2>Qualified Training Has Major Advantages</h2>'
 				. '<ol>'
-				. '<li><strong>Step 1 — Choose Your Pathway:</strong> Enrol in the <em>Medical Background (£187)</em> or <em>Non-Medical Beginners (£227)</em> course based on your current experience.</li>'
-				. '<li><strong>Step 2 — Complete Part One (1-Day Theory + Dry Lab):</strong> Master NHS venepuncture standards, vein selection, order of draw, sharps safety, and hands-on mannequin draws in West London (W7 1LL) to earn your Certificate of Attendance.</li>'
-				. '<li><strong>Step 3 — Complete Part Two (Supervised Live Bloods):</strong> Perform supervised live blood draws on real patients in a clinical setting to earn your NHS-accepted <strong>Certificate of Competence</strong> (Skills for Health NOS).</li>'
-				. '<li><strong>Step 4 — Apply for NHS &amp; Private Roles:</strong> Use your Certificate of Competence and Maxis Healthcare’s interview guidance to apply for NHS Band 2/3 phlebotomist roles, GP surgeries, and private diagnostic clinics.</li>'
-				. '</ol>',
+				. '<li>You get documented proof of competency, which is very important to employers.</li>'
+				. '<li>You can be trained and “mentored” by practicing phlebotomists.</li>'
+				. '<li>Your confidence level will soar.</li>'
+				. '<li>You will get to practice on extremely realistic mannequins.</li>'
+				. '<li>You will practice on real patients in a real hospital or clinic environment, so you will not only become highly skilled and confident, but you will know what “a day in the life” of a phlebotomist looks and feels like.</li>'
+				. '<li>With your Certificate of Competency in hand, you are in a much stronger position to negotiate a higher salary, which over the typical phlebotomy career can add up to tens or hundreds of thousands of pounds of income.</li>'
+				. '<li>The benefits of getting properly trained are extremely compelling, and training is an investment in your future that will start to pay off almost immediately, but you should be aware that all phlebotomy training courses are NOT the same.</li>'
+				. '<li>Maxis Healthcare offers a certification in phlebotomy made up of practical theory and live practice in a real hospital or medical clinical environment, which will give you the core-competency skills to go out there and start looking for a job in phlebotomy – the same day you complete our course.</li>'
+				. '</ol>'
+				. '<h2>Two-Part Phlebotomist Training Course</h2>'
+				. '<p><strong>Part I</strong> is one to two days of classroom theory and “dry” lab practice. This involves learning the basics of the course material, followed by role-playing and using mannequins to get used to the methodology to take bloods. Most students love this part because they get used to handling the equipment and understanding how to deal with the patients. Once you complete the theory and dry lab you will be awarded a Certificate of Attendance.</p>'
+				. '<p><strong>Part II</strong> of the course, which is an optional part (but taken up by nearly everyone new to the phlebotomy profession), involves spending time inside a real phlebotomy department within The Hospitals / Medical Clinics, where you’ll be supervised by experienced phlebotomists who will help you to take blood from genuine patients. You’ll become an experienced, confident professional which is invaluable, and of course it will make you extremely attractive to prospective employers!</p>'
+				. '<p>Our training courses are very affordable, and many times the investment can be recouped right as you accept your very first job offer because of the higher pay that you may be able to command.</p>'
+				. '<p>Remember, your services will be in demand and most people have multiple employment options when they have their Certificate of Competency in hand.</p>'
+				. '<p>Maxis Healthcare is the UK’s most respected Phlebotomy Training Centre, having graduated 100’s of students to date, yet it is also one of the most affordable! Just think, your phlebotomy career can begin within a few short weeks if you enroll today!</p>'
+				. '<p>Don’t take our word for it! Listen to what some of our recent graduates have to say in our <a href="' . esc_url( mc_get_page_url( 'testimonials' ) ) . '">video testimonials</a>!</p>',
 		),
 	);
+
+	$sync_ver = '2.2.3';
+	$needs_sync = ( get_option( 'mc_guides_content_ver' ) !== $sync_ver );
 
 	foreach ( $articles as $art ) {
 		$existing = get_page_by_path( $art['slug'], OBJECT, 'post' );
@@ -138,7 +170,20 @@ function mc_seed_blog_articles() {
 			if ( $pid && ! is_wp_error( $pid ) ) {
 				update_post_meta( $pid, '_mc_migrated_from_slug', $art['old'] );
 			}
+		} elseif ( $needs_sync && in_array( $art['slug'], array( 'what-is-phlebotomy-guide', 'why-become-a-phlebotomist-guide', 'how-to-become-a-phlebotomist-uk' ), true ) ) {
+			wp_update_post(
+				array(
+					'ID'           => $existing->ID,
+					'post_title'   => $art['title'],
+					'post_excerpt' => $art['excerpt'],
+					'post_content' => $art['content'],
+				)
+			);
 		}
+	}
+
+	if ( $needs_sync ) {
+		update_option( 'mc_guides_content_ver', $sync_ver );
 	}
 }
 

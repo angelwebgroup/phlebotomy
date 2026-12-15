@@ -111,8 +111,44 @@ function mc_get_clinic_trainers() {
 function mc_get_default_testimonials() {
 	return array(
 		array(
+			'name'   => 'Priya Patel',
+			'role'   => 'London · NHS Outpatient Phlebotomist',
+			'rating' => 5,
+			'text'   => 'I arrived really nervous about holding a needle for the first time, but the NHS trainers were so friendly and patient. Their clear step-by-step practice on the anatomical arms gave me complete confidence — I landed two NHS Band 2 interviews within three weeks of qualifying!',
+		),
+		array(
+			'name'   => 'Hannah Thompson',
+			'role'   => 'Birmingham · GP Surgery Phlebotomist',
+			'rating' => 5,
+			'text'   => 'Coming from a non-medical background, I wanted genuine hands-on training rather than slides. Small class sizes meant 1-to-1 guidance on vein selection and Vacutainer technique. Two weeks after finishing, I was offered a phlebotomist post at my local GP surgery.',
+		),
+		array(
+			'name'   => 'Daniel Okafor',
+			'role'   => 'Manchester · Private Diagnostic Lab',
+			'rating' => 5,
+			'text'   => 'Everything was taught clearly step-by-step — from Order of Draw and sharps safety to real supervised draws. The trainers genuinely care that you leave job-ready and even shared NHS interview tips. Secured a diagnostic clinic role shortly after completing the course.',
+		),
+		array(
+			'name'   => 'Sophie Williams',
+			'role'   => 'Leeds · Career Changer Graduate',
+			'rating' => 5,
+			'text'   => 'I had huge needle nervousness before joining, yet within the first hour the friendly trainers put everyone completely at ease. Practising step-by-step with real equipment made all the difference — I passed my NHS phlebotomy interview last week!',
+		),
+		array(
+			'name'   => 'Amina Begum',
+			'role'   => 'West London · Healthcare Assistant',
+			'rating' => 5,
+			'text'   => 'Brilliant 1-to-1 supervision and clear practical instruction from start to finish. I went from zero venepuncture experience to completing supervised live bloods confidently and got promoted to Senior HCA / Phlebotomist at my clinic.',
+		),
+		array(
+			'name'   => 'Liam Carter',
+			'role'   => 'Bristol · Mobile Phlebotomist',
+			'rating' => 5,
+			'text'   => 'Friendly, supportive NHS trainers who break down every step of vein palpation and safe blood collection so anyone can master it. Worth every penny — I started working with a private UK blood-testing service just three weeks after certification.',
+		),
+		array(
 			'name'   => 'Theresa Chesworth',
-			'role'   => 'Registered Nurse • London',
+			'role'   => 'London · Registered Nurse',
 			'rating' => 5,
 			'text'   => 'Although I am a registered nurse, I was never confident in taking blood as much as I am now after going through this amazing training. The live bloods session trainer made it all appear so easy.',
 		),

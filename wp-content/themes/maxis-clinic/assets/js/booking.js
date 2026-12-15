@@ -46,7 +46,7 @@
         endTs = parseInt(localStorage.getItem(key) || '0', 10);
         if (!endTs || endTs < Date.now() + 60000) {
           endTs = Date.now() + rollHrs * 3600 * 1000;
-          try { localStorage.setItem(key, String(endTs)); } catch (e) {}
+          try { localStorage.setItem(key, String(endTs)); } catch (e) { }
         }
       }
 
@@ -90,7 +90,7 @@
     if (!stored.referrer_url && document.referrer && document.referrer.indexOf(window.location.origin) !== 0) {
       stored.referrer_url = document.referrer;
     }
-    try { sessionStorage.setItem(PPC_KEY, JSON.stringify(stored)); } catch (e) {}
+    try { sessionStorage.setItem(PPC_KEY, JSON.stringify(stored)); } catch (e) { }
     return stored;
   }
 
@@ -121,7 +121,7 @@
           cb(res.data);
         }
       })
-      .catch(function () {});
+      .catch(function () { });
   }
 
   function escapeHtml(str) {
@@ -521,63 +521,300 @@
   }
 
   /* =========================================================================
-   * 5. GOOGLE REVIEWS 3-CARD CAROUSEL
+   * 5. STUDENT REVIEWS SMOOTH DRAG & SWIPE AUTO-SLIDE CAROUSEL (ZERO JUMP)
    * ========================================================================= */
   document.querySelectorAll('.mc-greviews-slider-wrap').forEach(function (wrap) {
+    var viewport = wrap.querySelector('.mc-stories-viewport');
+    var track = wrap.querySelector('.mc-stories-carousel-track');
     var cards = Array.prototype.slice.call(wrap.querySelectorAll('.mc-greview-card'));
     var prevBtn = wrap.querySelector('.mc-rev-prev');
     var nextBtn = wrap.querySelector('.mc-rev-next');
     var dotsWrap = wrap.querySelector('.mc-carousel-dots');
     if (!cards.length) return;
 
-    var perPage = window.innerWidth <= 768 ? 1 : 3;
+    var autoplayMs = parseInt(wrap.getAttribute('data-autoplay') || '5000', 10);
     var page = 0;
-    var totalPages = Math.ceil(cards.length / perPage);
+    var totalPages = 1;
+    var timer = null;
+    var isPaused = false;
 
-    function renderDots() {
+    function getPerPage() {
+      if (window.innerWidth <= 640) return 1;
+      if (window.innerWidth <= 960) return 2;
+      return 3;
+    }
+
+    function renderPagination() {
       if (!dotsWrap) return;
       dotsWrap.innerHTML = '';
-      for (var i = 0; i < totalPages; i++) {
-        (function (p) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'mc-carousel-dot' + (p === page ? ' is-active' : '');
-          b.setAttribute('aria-label', 'Reviews page ' + (p + 1));
-          b.addEventListener('click', function () { page = p; update(); });
-          dotsWrap.appendChild(b);
-        })(i);
+      if (totalPages <= 8) {
+        for (var i = 0; i < totalPages; i++) {
+          (function (p) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'mc-carousel-dot' + (p === page ? ' is-active' : '');
+            b.setAttribute('aria-label', 'Reviews slide ' + (p + 1));
+            b.addEventListener('click', function () {
+              page = p;
+              update();
+              restartAutoplay();
+            });
+            dotsWrap.appendChild(b);
+          })(i);
+        }
+      } else {
+        // Compact 5-dot window + clean numeric pill so mobile controls never overflow.
+        var maxDots = 5;
+        var half = Math.floor(maxDots / 2);
+        var startDot = Math.max(0, Math.min(page - half, totalPages - maxDots));
+        for (var d = startDot; d < startDot + maxDots; d++) {
+          (function (p) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'mc-carousel-dot' + (p === page ? ' is-active' : '');
+            b.setAttribute('aria-label', 'Reviews slide ' + (p + 1));
+            b.addEventListener('click', function () {
+              page = p;
+              update();
+              restartAutoplay();
+            });
+            dotsWrap.appendChild(b);
+          })(d);
+        }
+        var counter = document.createElement('span');
+        counter.className = 'mc-carousel-counter';
+        counter.textContent = (page + 1) + ' / ' + totalPages;
+        dotsWrap.appendChild(counter);
       }
     }
 
-    function update() {
-      perPage = window.innerWidth <= 768 ? 1 : 3;
-      totalPages = Math.ceil(cards.length / perPage);
-      if (page >= totalPages) page = 0;
-      if (page < 0) page = totalPages - 1;
-      var start = page * perPage;
-      var end = start + perPage;
-      cards.forEach(function (c, i) {
-        c.classList.toggle('is-hidden', i < start || i >= end);
-      });
-      renderDots();
+    function getBaseOffset() {
+      if (!track || !cards.length) return 0;
+      var perPage = getPerPage();
+      var startIdx = Math.min(page * perPage, Math.max(0, cards.length - perPage));
+      return cards[startIdx] ? cards[startIdx].offsetLeft : 0;
     }
 
-    if (prevBtn) prevBtn.addEventListener('click', function () { page--; update(); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { page++; update(); });
-    window.addEventListener('resize', update);
+    function applyTransform(extraDragX) {
+      if (!track) return;
+      var offset = getBaseOffset() - (extraDragX || 0);
+      track.style.transform = 'translate3d(' + (-offset) + 'px, 0, 0)';
+    }
+
+    function update() {
+      var perPage = getPerPage();
+      totalPages = Math.max(1, Math.ceil(cards.length / perPage));
+      if (page >= totalPages) page = 0;
+      if (page < 0) page = totalPages - 1;
+
+      if (viewport && track) {
+        // Hardware-accelerated horizontal slider (all cards equal height, zero layout jump).
+        applyTransform(0);
+      } else {
+        // Legacy fallback for non-viewport sliders.
+        var start = page * perPage;
+        var end = start + perPage;
+        cards.forEach(function (c, i) {
+          c.classList.toggle('is-hidden', i < start || i >= end);
+        });
+      }
+      renderPagination();
+    }
+
+    function stopAutoplay() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function startAutoplay() {
+      stopAutoplay();
+      if (autoplayMs <= 0 || totalPages <= 1 || isPaused) return;
+      timer = setInterval(function () {
+        if (!document.hidden && !isPaused) {
+          page++;
+          update();
+        }
+      }, autoplayMs);
+    }
+
+    function restartAutoplay() {
+      stopAutoplay();
+      startAutoplay();
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { page--; update(); restartAutoplay(); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { page++; update(); restartAutoplay(); });
+
+    wrap.addEventListener('mouseenter', function () { isPaused = true; stopAutoplay(); });
+    wrap.addEventListener('mouseleave', function () { isPaused = false; startAutoplay(); });
+    wrap.addEventListener('focusin', function () { isPaused = true; stopAutoplay(); });
+    wrap.addEventListener('focusout', function () { isPaused = false; startAutoplay(); });
+
+    // Real-time Pointer / Mouse / Touch Drag with live card follow & smooth snap.
+    if (viewport && track) {
+      var dragging = false;
+      var dragStartX = 0;
+      var dragStartY = 0;
+      var dragDeltaX = 0;
+      var axisLocked = null;
+
+      function onDragStart(clientX, clientY) {
+        dragging = true;
+        axisLocked = null;
+        dragStartX = clientX;
+        dragStartY = clientY;
+        dragDeltaX = 0;
+        isPaused = true;
+        stopAutoplay();
+        viewport.classList.add('is-dragging');
+      }
+
+      function onDragMove(clientX, clientY, e) {
+        if (!dragging) return;
+        var dx = clientX - dragStartX;
+        var dy = clientY - dragStartY;
+        if (axisLocked === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+          axisLocked = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        }
+        if (axisLocked === 'y') {
+          dragging = false;
+          viewport.classList.remove('is-dragging');
+          applyTransform(0);
+          return;
+        }
+        if (axisLocked === 'x') {
+          if (e && e.cancelable) e.preventDefault();
+          dragDeltaX = dx;
+          // Rubber-band resistance at first/last edges.
+          if ((page === 0 && dragDeltaX > 0) || (page === totalPages - 1 && dragDeltaX < 0)) {
+            dragDeltaX = dx * 0.35;
+          }
+          applyTransform(dragDeltaX);
+        }
+      }
+
+      function onDragEnd() {
+        if (!dragging) return;
+        dragging = false;
+        viewport.classList.remove('is-dragging');
+        var threshold = Math.min(70, (viewport.clientWidth || 320) * 0.16);
+        if (Math.abs(dragDeltaX) > threshold) {
+          if (dragDeltaX < 0) {
+            page = (page + 1) % totalPages;
+          } else {
+            page = (page - 1 + totalPages) % totalPages;
+          }
+        }
+        dragDeltaX = 0;
+        update();
+        isPaused = false;
+        startAutoplay();
+      }
+
+      // Mouse drag (Desktop).
+      viewport.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        onDragStart(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        onDragMove(e.clientX, e.clientY, e);
+      });
+      window.addEventListener('mouseup', onDragEnd);
+
+      // Finger touch drag (Mobile / Tablet).
+      viewport.addEventListener('touchstart', function (e) {
+        if (!e.touches || !e.touches[0]) return;
+        onDragStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      viewport.addEventListener('touchmove', function (e) {
+        if (!dragging || !e.touches || !e.touches[0]) return;
+        onDragMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }, { passive: false });
+      viewport.addEventListener('touchend', onDragEnd, { passive: true });
+      viewport.addEventListener('touchcancel', onDragEnd, { passive: true });
+    }
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        update();
+        restartAutoplay();
+      }, 100);
+    });
+
     update();
+    startAutoplay();
   });
 
-  // Mobile Menu & FAQ Accordions.
+  // Bulletproof Sticky Header Admin-Bar Offset Sync + Scroll Shadow.
+  var siteHeader = document.querySelector('.mc-header');
+  function syncStickyHeader() {
+    if (!siteHeader) return;
+    var ab = document.getElementById('wpadminbar');
+    var offset = 0;
+    if (ab) {
+      var abStyle = window.getComputedStyle(ab);
+      var abRect = ab.getBoundingClientRect();
+      if (abStyle.position === 'fixed' && abRect.bottom > 0) {
+        offset = Math.round(abRect.bottom);
+      } else if (abRect.bottom > 0) {
+        offset = Math.round(abRect.bottom);
+      }
+    }
+    document.documentElement.style.setProperty('--mc-adminbar-offset', offset + 'px');
+    siteHeader.classList.toggle('is-scrolled', window.scrollY > 12);
+  }
+  syncStickyHeader();
+  window.addEventListener('scroll', syncStickyHeader, { passive: true });
+  window.addEventListener('resize', syncStickyHeader, { passive: true });
+
+  // Mobile Off-Canvas Side Drawer (90% Width + Backdrop + Body Scroll Lock) & FAQ Accordions.
   var mobileToggle = document.getElementById('mc-mobile-toggle');
   var mobileMenu = document.getElementById('mc-mobile-menu');
+  var mobileBackdrop = document.getElementById('mc-mobile-backdrop');
+  var mobileClose = document.getElementById('mc-mobile-close');
+  function setMobileMenu(open) {
+    if (!mobileToggle || !mobileMenu) return;
+    mobileMenu.classList.toggle('is-open', open);
+    mobileToggle.classList.toggle('is-open', open);
+    if (mobileBackdrop) mobileBackdrop.classList.toggle('is-open', open);
+    document.body.classList.toggle('mc-drawer-open', open);
+    mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   if (mobileToggle && mobileMenu) {
-    mobileToggle.addEventListener('click', function () { mobileMenu.classList.toggle('is-open'); });
+    mobileToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setMobileMenu(!mobileMenu.classList.contains('is-open'));
+    });
+    if (mobileClose) {
+      mobileClose.addEventListener('click', function () { setMobileMenu(false); });
+    }
+    if (mobileBackdrop) {
+      mobileBackdrop.addEventListener('click', function () { setMobileMenu(false); });
+    }
+    mobileMenu.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () { setMobileMenu(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && mobileMenu.classList.contains('is-open')) {
+        setMobileMenu(false);
+      }
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 768 && mobileMenu.classList.contains('is-open')) {
+        setMobileMenu(false);
+      }
+    });
   }
   document.querySelectorAll('.mc-faq-q').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var item = btn.closest('.mc-faq-item');
-      if (item) item.classList.toggle('is-open');
+      if (item) {
+        var open = item.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
     });
   });
 
@@ -812,20 +1049,21 @@
     });
   }
 
-  // Filterable Upcoming Dates table on PPC page.
-  var filterBtns = document.querySelectorAll('.mc-ppc-filter');
-  if (filterBtns.length) {
-    filterBtns.forEach(function (btn) {
+  // Filterable Upcoming Dates tables (scoped per section — works on Homepage & PPC page).
+  document.querySelectorAll('.mc-ppc-filters').forEach(function (group) {
+    var btns = group.querySelectorAll('.mc-ppc-filter');
+    var scope = group.closest('section') || document;
+    btns.forEach(function (btn) {
       btn.addEventListener('click', function () {
         var target = btn.getAttribute('data-filter') || 'all';
-        filterBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-        document.querySelectorAll('.mc-ppc-table tbody tr[data-row-type]').forEach(function (tr) {
+        btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        scope.querySelectorAll('.mc-ppc-table tbody tr[data-row-type]').forEach(function (tr) {
           var rowType = tr.getAttribute('data-row-type');
           tr.classList.toggle('is-filtered-out', target !== 'all' && rowType !== target);
         });
       });
     });
-  }
+  });
 
   // Micro-conversion tracking: tel_click & whatsapp_click for GTM / GA4.
   document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {

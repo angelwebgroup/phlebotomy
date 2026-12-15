@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MC_VERSION', '2.0.1' );
+define( 'MC_VERSION', '2.4.9' );
 define( 'MC_DIR', get_template_directory() );
 define( 'MC_URI', get_template_directory_uri() );
 
@@ -22,6 +22,9 @@ require_once MC_DIR . '/inc/seo-redirects.php';
 require_once MC_DIR . '/inc/content-seed.php';
 require_once MC_DIR . '/inc/booking-ajax.php';
 require_once MC_DIR . '/inc/admin-menu.php';
+require_once MC_DIR . '/inc/homepage-editor.php';
+require_once MC_DIR . '/inc/page-editor.php';
+require_once MC_DIR . '/inc/lms-module.php';
 
 /**
  * Theme setup: clean WordPress features only.
@@ -184,7 +187,7 @@ function mc_get_settings() {
 		'ukrlp_number'           => 'UKRLP Reg. 10029319',
 		'footer_accred_note'     => 'UKRLP Reg. 10029319 · Skills for Health NOS Aligned',
 		'pass_rate'              => '99.6%',
-		'float_phone_enabled'    => '1',
+		'float_phone_enabled'    => '0',
 		'float_whatsapp_enabled' => '1',
 		'guarantee_title'    => '100% Iron-Clad Satisfaction Guarantee',
 		'guarantee_text'     => 'If by 12:00 PM noon on Day 1 you are disappointed for any reason, we refund your course fee in full PLUS £25 towards your documented travel expenses.',
@@ -363,37 +366,6 @@ function mc_get_page_url( $slug ) {
 	}
 	return home_url( '/' . trim( $slug, '/' ) . '/' );
 }
-
-/**
- * Output Google Tag Manager / GA4 / Google Ads / Meta Pixel scripts in <head>.
- */
-function mc_output_ppc_head_scripts() {
-	$s = mc_get_settings();
-
-	if ( ! empty( $s['gtm_id'] ) ) {
-		$gtm = esc_js( trim( $s['gtm_id'] ) );
-		echo "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{$gtm}');</script>\n";
-	}
-
-	$primary_gtag = ! empty( $s['ga4_id'] ) ? trim( $s['ga4_id'] ) : trim( (string) ( $s['google_ads_id'] ?? '' ) );
-	if ( '' !== $primary_gtag ) {
-		echo '<script async src="https://www.googletagmanager.com/gtag/js?id=' . esc_attr( $primary_gtag ) . '"></script>' . "\n";
-		echo "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());";
-		if ( ! empty( $s['ga4_id'] ) ) {
-			echo "gtag('config','" . esc_js( trim( $s['ga4_id'] ) ) . "');";
-		}
-		if ( ! empty( $s['google_ads_id'] ) ) {
-			echo "gtag('config','" . esc_js( trim( $s['google_ads_id'] ) ) . "');";
-		}
-		echo "</script>\n";
-	}
-
-	if ( ! empty( $s['meta_pixel_id'] ) ) {
-		$px = esc_js( trim( $s['meta_pixel_id'] ) );
-		echo "<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{$px}');fbq('track','PageView');</script>\n";
-	}
-}
-add_action( 'wp_head', 'mc_output_ppc_head_scripts', 5 );
 
 /**
  * Shortcode: [maxis_booking_form course="0" context="shortcode" title="..."]

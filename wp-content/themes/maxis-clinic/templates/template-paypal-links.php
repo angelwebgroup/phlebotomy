@@ -18,9 +18,9 @@ $links = mc_get_paypal_links( true );
 
 <section class="mc-contact-hero" style="padding:40px 0;">
 	<div class="mc-container" style="text-align:center;max-width:740px;">
-		<span class="mc-section-kicker">Verified Maxis Healthcare Payment Links</span>
-		<h1 style="margin-bottom:10px;">PayPal Course &amp; Balance Payments</h1>
-		<p style="color:#475569;margin:0;">New students should reserve their clinic date first so we hold your seat. Returning students or those paying a deposit/balance can pay directly using the official PayPal links below.</p>
+		<span class="mc-section-kicker"><?php echo esc_html( mc_pf( 'kicker', 'Verified Maxis Healthcare Payment Links' ) ); ?></span>
+		<h1 style="margin-bottom:10px;"><?php echo esc_html( mc_pf( 'h1', 'PayPal Course & Balance Payments' ) ); ?></h1>
+		<p style="color:#475569;margin:0;"><?php echo esc_html( mc_pf( 'subtitle', 'New students should reserve their clinic date first so we hold your seat. Returning students or those paying a deposit/balance can pay directly using the official PayPal links below.' ) ); ?></p>
 	</div>
 </section>
 

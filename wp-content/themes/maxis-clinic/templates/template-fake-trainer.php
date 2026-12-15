@@ -24,11 +24,11 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 		<div class="mc-breadcrumb-dark">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span>Fake Trainer Awareness</span>
 		</div>
-		<span class="mc-pill-alert">SECURITY NOTICE · STUDENT PROTECTION</span>
-		<h1>Beware of Fake &amp; Unaccredited Phlebotomy Trainers</h1>
-		<p>Before paying any phlebotomy training provider in the UK, verify their UKRLP registration, real NHS-practising clinical faculty, and genuine live bloods placement with real patients.</p>
+		<span class="mc-pill-alert"><?php echo esc_html( mc_pf( 'kicker', 'SECURITY NOTICE · STUDENT PROTECTION' ) ); ?></span>
+		<h1><?php echo esc_html( mc_pf( 'h1', 'Beware of Fake & Unaccredited Phlebotomy Trainers' ) ); ?></h1>
+		<p><?php echo esc_html( mc_pf( 'subtitle', 'Before paying any phlebotomy training provider in the UK, verify their UKRLP registration, real NHS-practising clinical faculty, and genuine live bloods placement with real patients.' ) ); ?></p>
 		<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px;">
-			<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">Train With Verified NHS Specialists &rarr;</a>
+			<a href="<?php echo esc_url( mc_pf( 'cta_url', $book_url ) ); ?>" class="mc-btn mc-btn-primary mc-btn-lg"><?php echo esc_html( mc_pf( 'cta_label', 'Train With Verified NHS Specialists →' ) ); ?></a>
 			<a href="<?php echo esc_url( mc_get_page_url( 'hundred-percent-guarantee' ) ); ?>" class="mc-btn mc-btn-dark-outline mc-btn-lg">Read Our 100% Written Guarantee</a>
 		</div>
 	</div>

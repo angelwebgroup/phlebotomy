@@ -23,11 +23,11 @@ $book_url    = mc_get_page_url( 'book-your-clinic-slot' );
 		<div class="mc-breadcrumb-dark">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span>Testimonials</span>
 		</div>
-		<span class="mc-pill-emerald">★ <?php echo esc_html( $rev_summary['rating'] ); ?> / 5.0 FROM <?php echo esc_html( $rev_summary['count'] ); ?>+ VERIFIED GRADUATES</span>
-		<h1>Maxis Healthcare Graduate Video &amp; Written Testimonials</h1>
-		<p>Real, verified stories from nurses, doctors, career changers, and newly certified NHS phlebotomists trained at our West London clinic since 2005.</p>
+		<span class="mc-pill-emerald"><?php echo esc_html( mc_pf( 'kicker', '★ ' . $rev_summary['rating'] . ' / 5.0 FROM ' . $rev_summary['count'] . '+ VERIFIED GRADUATES' ) ); ?></span>
+		<h1><?php echo esc_html( mc_pf( 'h1', 'Maxis Healthcare Graduate Video & Written Testimonials' ) ); ?></h1>
+		<p><?php echo esc_html( mc_pf( 'subtitle', 'Real, verified stories from nurses, doctors, career changers, and newly certified NHS phlebotomists trained at our West London clinic since 2005.' ) ); ?></p>
 		<div style="margin-top:22px;">
-			<a href="<?php echo esc_url( $book_url ); ?>" class="mc-btn mc-btn-primary mc-btn-lg">Book Your Clinic Slot &rarr;</a>
+			<a href="<?php echo esc_url( mc_pf( 'cta_url', $book_url ) ); ?>" class="mc-btn mc-btn-primary mc-btn-lg"><?php echo esc_html( mc_pf( 'cta_label', 'Book Your Clinic Slot →' ) ); ?></a>
 		</div>
 	</div>
 </section>

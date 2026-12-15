@@ -21,9 +21,9 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 		<div class="mc-breadcrumb-dark">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span>Useful Resources</span>
 		</div>
-		<span class="mc-pill-emerald">STUDENT &amp; CAREER TOOLKIT</span>
-		<h1>Useful Phlebotomy &amp; NHS Career Resources</h1>
-		<p>Official UK accreditation registries, West London travel planning, NHS interview guidance, and clinical phlebotomy reading guides.</p>
+		<span class="mc-pill-emerald"><?php echo esc_html( mc_pf( 'kicker', 'STUDENT & CAREER TOOLKIT' ) ); ?></span>
+		<h1><?php echo esc_html( mc_pf( 'h1', 'Useful Resources — Phlebotomy Competency Certification with 100% Guarantee' ) ); ?></h1>
+		<p><?php echo esc_html( mc_pf( 'subtitle', 'If you’re interested in learning more about Phlebotomy you may find the following links and organisations useful.' ) ); ?></p>
 	</div>
 </section>
 
@@ -32,36 +32,44 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 		<div class="mc-benefit-grid">
 			<div class="mc-benefit-card">
 				<span class="mc-benefit-num">01</span>
+				<h3>Institute of Biomedical Science</h3>
+				<p>
+					12 Coldbath Square, London EC1R 5HL<br>
+					<strong>Tel:</strong> 020 7713 0214 &nbsp;|&nbsp; <strong>Fax:</strong> 020 7436 4946<br>
+					<strong>Email:</strong> <a href="mailto:mail@ibms.org">mail@ibms.org</a>
+				</p>
+				<p style="margin-top:14px;"><a href="https://www.ibms.org/" target="_blank" rel="noopener" class="mc-link-arrow">www.ibms.org &rarr;</a></p>
+			</div>
+
+			<div class="mc-benefit-card">
+				<span class="mc-benefit-num">02</span>
+				<h3>Jobs available at the NHS</h3>
+				<p>Join the Team and Make a Difference! Explore live NHS Phlebotomist vacancies across London and the UK.</p>
+				<p style="margin-top:14px;"><a href="https://www.jobs.nhs.uk/" target="_blank" rel="noopener" class="mc-link-arrow">www.jobs.nhs.uk &rarr;</a></p>
+			</div>
+
+			<div class="mc-benefit-card">
+				<span class="mc-benefit-num">03</span>
+				<h3>Skills Training UK Limited</h3>
+				<p>
+					5th Floor, Wembley Point, 1 Harrow Road, Stonebridge Park, HA9 6DE<br>
+					<strong>Tel:</strong> 0844 824 2800 &nbsp;|&nbsp; <strong>Fax:</strong> 02087953034<br>
+					<strong>Email:</strong> <a href="mailto:info@skillstrainingukltd.co.uk">info@skillstrainingukltd.co.uk</a>
+				</p>
+				<p style="margin-top:14px;"><a href="https://www.skillstrainingukltd.co.uk/" target="_blank" rel="noopener" class="mc-link-arrow">www.skillstrainingukltd.co.uk &rarr;</a></p>
+			</div>
+
+			<div class="mc-benefit-card">
+				<span class="mc-benefit-num">04</span>
 				<h3>UKRLP Provider Verification</h3>
 				<p>Verify Maxis Healthcare directly on the official UK Register of Learning Providers using registration number <strong>10029319</strong>.</p>
 				<p style="margin-top:14px;"><a href="https://www.ukrlp.co.uk/" target="_blank" rel="noopener" class="mc-link-arrow">Visit UKRLP Register &rarr;</a></p>
 			</div>
 
 			<div class="mc-benefit-card">
-				<span class="mc-benefit-num">02</span>
-				<h3>Skills for Health NOS Standards</h3>
-				<p>Review the UK National Occupational Standards (CHS132) governing safe clinical venepuncture and blood specimen collection across the NHS.</p>
-				<p style="margin-top:14px;"><a href="https://www.skillsforhealth.org.uk/" target="_blank" rel="noopener" class="mc-link-arrow">Skills for Health UK &rarr;</a></p>
-			</div>
-
-			<div class="mc-benefit-card">
-				<span class="mc-benefit-num">03</span>
-				<h3>TfL Journey Planner (London W7 1LL)</h3>
-				<p>Our clinic at <strong>59A Greenford Avenue, W7 1LL</strong> is a 3–5 minute walk from Hanwell Station on the Elizabeth Line &amp; West Ealing.</p>
-				<p style="margin-top:14px;"><a href="<?php echo esc_url( $s['tfl_url'] ); ?>" target="_blank" rel="noopener" class="mc-link-arrow">Plan Journey on TfL &rarr;</a></p>
-			</div>
-
-			<div class="mc-benefit-card">
-				<span class="mc-benefit-num">04</span>
-				<h3>NHS Jobs Portal (Band 2 / Band 3)</h3>
-				<p>Explore live NHS hospital &amp; outpatient Phlebotomist vacancies across London and the UK once you obtain your Certificate of Competence.</p>
-				<p style="margin-top:14px;"><a href="https://www.jobs.nhs.uk/" target="_blank" rel="noopener" class="mc-link-arrow">Search NHS Jobs &rarr;</a></p>
-			</div>
-
-			<div class="mc-benefit-card">
 				<span class="mc-benefit-num">05</span>
 				<h3>Phlebotomy Blog &amp; Clinical Guides</h3>
-				<p>Read our in-depth guides covering What is Phlebotomy, CLSI Patient Identification protocols, and how to become a phlebotomist in the UK.</p>
+				<p>Read our in-depth guides covering What is Phlebotomy, Why become a Phlebotomist, and How to become a Phlebotomist.</p>
 				<p style="margin-top:14px;"><a href="<?php echo esc_url( mc_get_page_url( 'phlebotomy-blog' ) ); ?>" class="mc-link-arrow">Browse Phlebotomy Guides &rarr;</a></p>
 			</div>
 

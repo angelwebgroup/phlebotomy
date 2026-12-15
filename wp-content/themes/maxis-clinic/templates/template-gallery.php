@@ -21,9 +21,9 @@ $s      = mc_get_settings();
 		<div style="font-size:13px;color:#64748B;margin-bottom:12px;">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#64748B;">Home</a> / <strong style="color:#0F172A;">Phlebotomy Images Gallery</strong>
 		</div>
-		<span class="mc-section-kicker">Inside Our West London Clinic</span>
-		<h1 style="margin-bottom:10px;">Phlebotomy Training Images Gallery</h1>
-		<p style="color:#475569;margin:0;">Explore real classroom sessions, hands-on mannequin dry lab training, and live NHS clinic moments at Maxis Healthcare. Click any photo to view full size.</p>
+		<span class="mc-section-kicker"><?php echo esc_html( mc_pf( 'kicker', 'Inside Our West London Clinic' ) ); ?></span>
+		<h1 style="margin-bottom:10px;"><?php echo esc_html( mc_pf( 'h1', 'Phlebotomy Training Images Gallery' ) ); ?></h1>
+		<p style="color:#475569;margin:0;"><?php echo esc_html( mc_pf( 'subtitle', 'Explore real classroom sessions, hands-on mannequin dry lab training, and live NHS clinic moments at Maxis Healthcare. Click any photo to view full size.' ) ); ?></p>
 	</div>
 </section>
 
