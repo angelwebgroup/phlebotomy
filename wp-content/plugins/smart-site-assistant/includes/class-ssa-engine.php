@@ -124,9 +124,20 @@ class SSA_Engine {
                 $enrolled = get_user_meta( $user->ID, '_mlms_enrolled_courses', true );
                 $certs    = get_user_meta( $user->ID, '_mlms_certificates', true );
                 $courses  = $this->get_mc_courses();
+                $el_list  = $this->get_elearning_courses();
                 $by_id    = array();
                 foreach ( $courses as $c ) {
                     $by_id[ $c['id'] ] = $c;
+                }
+                foreach ( $el_list as $el ) {
+                    $by_id[ $el['id'] ] = array(
+                        'id'          => $el['id'],
+                        'title'       => $el['title'],
+                        'short_title' => $el['title'],
+                        'price'       => $el['price'],
+                        'paypal_url'  => $el['pay_url'],
+                        'url'         => $el['url'],
+                    );
                 }
 
                 if ( is_array( $enrolled ) && ! empty( $enrolled ) ) {
@@ -187,7 +198,7 @@ class SSA_Engine {
             );
         }
 
-        // 7. Course Selling & Course Information (reads live mc_course CPT + meta).
+        // 7. Course Selling & Course Information (reads live mc_course + mc_elearning CPTs & meta).
         $course_reply = $this->handle_course_query( $lower, $visitor );
         if ( null !== $course_reply ) {
             return $course_reply;
@@ -233,18 +244,97 @@ class SSA_Engine {
      * and Course Selling (background-based recommendation + Enroll/Book link).
      */
     private function handle_course_query( $lower, &$visitor ) {
-        $courses = $this->get_mc_courses();
-        if ( empty( $courses ) ) {
+        $courses    = $this->get_mc_courses();
+        $elearning  = $this->get_elearning_courses();
+
+        if ( empty( $courses ) && empty( $elearning ) ) {
             return null;
         }
 
-        $is_beginner = (bool) preg_match( '/\b(beginner|no experience|non-medical|non medical|fresh|zero experience|new to|without medical)\b/', $lower );
-        $is_medical  = (bool) preg_match( '/\b(medical|nurse|doctor|paramedic|lab|healthcare|fast track|intensive)\b/', $lower );
-        $is_selling  = $is_beginner || $is_medical || (bool) preg_match( '/\b(which course|suggest|recommend|suit|best for me|kaun sa|enroll|buy|book)\b/', $lower );
-        $is_info     = (bool) preg_match( '/\b(course|courses|fee|fees|price|cost|kitni|kitna|duration|days|din|syllabus|learn|taught|sikhaya|benefit|benefits|certificate)\b/', $lower );
+        $is_elearning = (bool) preg_match( '/\b(elearning|e-learning|e learning|online course|online courses|free course|free courses|self[- ]paced|blood test|blood tests|lab report|lab reports)\b/', $lower );
+        $is_beginner  = (bool) preg_match( '/\b(beginner|no experience|non-medical|non medical|fresh|zero experience|new to|without medical)\b/', $lower );
+        $is_medical   = (bool) preg_match( '/\b(medical|nurse|doctor|paramedic|lab|healthcare|fast track|intensive)\b/', $lower );
+        $is_selling   = $is_beginner || $is_medical || (bool) preg_match( '/\b(which course|suggest|recommend|suit|best for me|kaun sa|enroll|buy|book)\b/', $lower );
+        $is_info      = (bool) preg_match( '/\b(course|courses|fee|fees|price|cost|kitni|kitna|duration|days|din|syllabus|learn|taught|sikhaya|benefit|benefits|certificate)\b/', $lower );
+
+        // Check if visitor mentioned a specific eLearning course title/keywords.
+        $matched_el = null;
+        foreach ( $elearning as $el ) {
+            $el_words = array_filter( explode( ' ', preg_replace( '/[^a-z0-9\s]/', ' ', strtolower( $el['title'] ) ) ), function ( $w ) {
+                return strlen( $w ) >= 4 && ! in_array( $w, array( 'step', 'made', 'easy', 'course', 'online', 'with', 'from', 'your' ), true );
+            } );
+            $hits = 0;
+            foreach ( $el_words as $w ) {
+                if ( false !== strpos( $lower, $w ) ) {
+                    $hits++;
+                }
+            }
+            if ( $hits >= 2 || ( ! empty( $el_words ) && false !== strpos( $lower, strtolower( $el['title'] ) ) ) ) {
+                $matched_el = $el;
+                break;
+            }
+        }
+
+        if ( $matched_el ) {
+            $el        = $matched_el;
+            $fee       = ( (float) $el['price'] > 0 ) ? '£' . $el['price'] : 'Free Online';
+            $lessons   = $el['chapters_count'] ? $el['chapters_count'] . ' lessons' : 'Self-paced lessons';
+            $highlights = $el['highlights'] ? "\n\n**What you will learn:**\n" . $el['highlights'] : '';
+            $visitor['interestedCourse'] = $el['title'];
+
+            $sources = array(
+                array( 'title' => 'Open Course: ' . $el['title'], 'url' => $el['url'] ),
+            );
+            if ( ! empty( $el['pay_url'] ) && (float) $el['price'] > 0 ) {
+                array_unshift( $sources, array( 'title' => 'Enroll Now (' . $fee . ')', 'url' => $el['pay_url'] ) );
+            }
+
+            return array(
+                'reply'   => "**{$el['title']}** ({$fee} · {$el['duration']} · {$lessons})\n"
+                           . "Study Method: {$el['study_method']} · Award: {$el['awarding']}.{$highlights}\n\n"
+                           . "You can register/sign in directly on the course page to start learning and earn your certificate!",
+                'visitor' => $visitor,
+                'sources' => $sources,
+            );
+        }
+
+        if ( $is_elearning && ! empty( $elearning ) ) {
+            $lines   = array();
+            $sources = array();
+            foreach ( $elearning as $el ) {
+                $fee       = ( (float) $el['price'] > 0 ) ? '£' . $el['price'] : 'Free';
+                $lessons   = $el['chapters_count'] ? ' · ' . $el['chapters_count'] . ' lessons' : '';
+                $lines[]   = "• **{$el['title']}** ({$fee} · {$el['duration']}{$lessons})";
+                $sources[] = array( 'title' => 'View: ' . $el['title'], 'url' => $el['url'] );
+            }
+
+            return array(
+                'reply'   => "Here are our **Online eLearning Courses** (100% online with verifiable certificate):\n\n"
+                           . implode( "\n", $lines )
+                           . "\n\nClick any course below to preview free chapters, sign up, and start learning at your own pace!",
+                'visitor' => $visitor,
+                'sources' => array_slice( $sources, 0, 3 ),
+            );
+        }
 
         if ( ! $is_selling && ! $is_info ) {
             return null;
+        }
+
+        if ( empty( $courses ) && ! empty( $elearning ) ) {
+            $lines   = array();
+            $sources = array();
+            foreach ( $elearning as $el ) {
+                $fee       = ( (float) $el['price'] > 0 ) ? '£' . $el['price'] : 'Free';
+                $lessons   = $el['chapters_count'] ? ' · ' . $el['chapters_count'] . ' lessons' : '';
+                $lines[]   = "• **{$el['title']}** ({$fee} · {$el['duration']}{$lessons})";
+                $sources[] = array( 'title' => 'View: ' . $el['title'], 'url' => $el['url'] );
+            }
+            return array(
+                'reply'   => "Here are our available **Online eLearning Courses**:\n\n" . implode( "\n", $lines ),
+                'visitor' => $visitor,
+                'sources' => array_slice( $sources, 0, 3 ),
+            );
         }
 
         // If logged in and asking for a recommendation without specifying medical/beginner, personalize from their enrollment history.
@@ -306,7 +396,7 @@ class SSA_Engine {
             );
         }
 
-        // General Course Info (list all courses with fees, duration, and highlights).
+        // General Course Info (list both In-Clinic & Online eLearning courses with fees & duration).
         $lines   = array();
         $sources = array();
         foreach ( $courses as $c ) {
@@ -321,15 +411,32 @@ class SSA_Engine {
             );
         }
 
+        $el_block = '';
+        if ( ! empty( $elearning ) ) {
+            $el_lines = array();
+            foreach ( $elearning as $el ) {
+                $fee       = ( (float) $el['price'] > 0 ) ? '£' . $el['price'] : 'Free';
+                $lessons   = $el['chapters_count'] ? ' · ' . $el['chapters_count'] . ' lessons' : '';
+                $el_lines[] = "• **{$el['title']}** ({$fee} · {$el['duration']}{$lessons})";
+                if ( count( $sources ) < 4 ) {
+                    $sources[] = array(
+                        'title' => 'eLearning: ' . $el['title'],
+                        'url'   => $el['url'],
+                    );
+                }
+            }
+            $el_block = "\n\n**Online eLearning Courses:**\n" . implode( "\n", $el_lines );
+        }
+
         $extra = '';
         if ( preg_match( '/\b(learn|taught|sikhaya|syllabus|benefit|benefits)\b/', $lower ) && ! empty( $courses[0]['highlights'] ) ) {
             $extra = "\n\n**Key Training Topics:**\n" . $courses[0]['highlights'];
         }
 
         return array(
-            'reply'   => "Here are our available **Phlebotomy Courses**:\n\n" . implode( "\n", $lines ) . $extra . "\n\nTell me if you have a **medical background** or are a **beginner**, and I'll recommend the best option for you!",
+            'reply'   => "Here are our available **In-Clinic Phlebotomy Courses**:\n\n" . implode( "\n", $lines ) . $el_block . $extra . "\n\nTell me if you have a **medical background**, are a **beginner**, or want **online eLearning**, and I'll recommend the best option for you!",
             'visitor' => $visitor,
-            'sources' => array_slice( $sources, 0, 3 ),
+            'sources' => array_slice( $sources, 0, 4 ),
         );
     }
 
@@ -367,6 +474,60 @@ class SSA_Engine {
                 'paypal_url'  => esc_url_raw( (string) get_post_meta( $p->ID, '_mc_paypal_url', true ) ),
                 'highlights'  => $hl_fmt,
                 'url'         => get_permalink( $p->ID ),
+            );
+        }
+
+        return $list;
+    }
+
+    /**
+     * Fetch live Online eLearning Courses (`mc_elearning`) with their structured meta & chapter count.
+     */
+    private function get_elearning_courses() {
+        if ( ! post_type_exists( 'mc_elearning' ) ) {
+            return array();
+        }
+        $posts = get_posts(
+            array(
+                'post_type'      => 'mc_elearning',
+                'post_status'    => 'publish',
+                'posts_per_page' => 12,
+                'orderby'        => 'menu_order title',
+                'order'          => 'ASC',
+            )
+        );
+
+        $list = array();
+        foreach ( $posts as $p ) {
+            $meta = function_exists( 'mc_lms_get_course_meta' ) ? mc_lms_get_course_meta( $p->ID ) : array(
+                'price'        => get_post_meta( $p->ID, '_mc_el_price', true ),
+                'duration'     => get_post_meta( $p->ID, '_mc_el_duration', true ) ?: 'Self-Paced',
+                'study_method' => get_post_meta( $p->ID, '_mc_el_study_method', true ) ?: '100% Online / Flexible Study',
+                'awarding'     => get_post_meta( $p->ID, '_mc_el_awarding', true ) ?: 'Maxis Healthcare CPD Certificate',
+                'pay_url'      => get_post_meta( $p->ID, '_mc_el_pay_url', true ),
+                'learn'        => get_post_meta( $p->ID, '_mc_el_learn', true ),
+                'glance'       => get_post_meta( $p->ID, '_mc_el_glance', true ),
+            );
+            $chapters = function_exists( 'mc_lms_get_course_chapters' ) ? mc_lms_get_course_chapters( $p->ID ) : (array) get_post_meta( $p->ID, '_mc_el_chapters', true );
+
+            $raw_hl = trim( (string) ( ! empty( $meta['learn'] ) ? $meta['learn'] : ( $meta['glance'] ?? '' ) ) );
+            $hl_fmt = '';
+            if ( $raw_hl ) {
+                $items  = array_slice( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw_hl ) ) ), 0, 4 );
+                $hl_fmt = implode( "\n", array_map( function ( $x ) { return '– ' . $x; }, $items ) );
+            }
+
+            $list[] = array(
+                'id'             => $p->ID,
+                'title'          => wp_strip_all_tags( $p->post_title ),
+                'price'          => $meta['price'] ?? '0',
+                'duration'       => wp_strip_all_tags( (string) ( $meta['duration'] ?? 'Self-Paced' ) ),
+                'study_method'   => wp_strip_all_tags( (string) ( $meta['study_method'] ?? '100% Online' ) ),
+                'awarding'       => wp_strip_all_tags( (string) ( $meta['awarding'] ?? 'Certificate Included' ) ),
+                'pay_url'        => esc_url_raw( (string) ( $meta['pay_url'] ?? '' ) ),
+                'chapters_count' => is_array( $chapters ) ? count( $chapters ) : 0,
+                'highlights'     => $hl_fmt,
+                'url'            => get_permalink( $p->ID ),
             );
         }
 
@@ -458,6 +619,18 @@ class SSA_Engine {
             update_post_meta( $post_id, '_ssa_question', sanitize_text_field( $visitor['lastQuestion'] ) );
         }
 
+        // Sync lead directly into Clinic Bookings -> Leads & Bookings.
+        if ( function_exists( 'mc_save_ai_assistant_lead' ) ) {
+            mc_save_ai_assistant_lead(
+                $visitor['name'],
+                $visitor['email'],
+                $visitor['phone'],
+                $visitor['lastQuestion'],
+                'maxis_agent_ai',
+                $visitor['interestedCourse']
+            );
+        }
+
         $options = ssa_get_options();
         if ( ! empty( $options['notify_email'] ) ) {
             $to      = sanitize_email( $options['notify_email'] );
@@ -479,6 +652,9 @@ class SSA_Engine {
         foreach ( $this->get_mc_courses() as $c ) {
             $course_names[] = $c['short_title'] ?: $c['title'];
         }
+        foreach ( $this->get_elearning_courses() as $el ) {
+            $course_names[] = $el['title'] . ' (eLearning)';
+        }
         return array(
             'title'   => 'Get Course Details / Request Callback',
             'name'    => $visitor['name'],
@@ -492,9 +668,9 @@ class SSA_Engine {
     public function get_quick_topics( $limit = 3 ) {
         return array(
             array( 'label' => 'Courses & Fees', 'query' => 'What courses are available and what are the fees?' ),
+            array( 'label' => 'Online eLearning Courses', 'query' => 'What online eLearning courses are available?' ),
             array( 'label' => 'Which Course Suits Me?', 'query' => 'I am a beginner, which course should I choose?' ),
             array( 'label' => 'Student Login & Certificate', 'query' => 'How do I login and download my certificate?' ),
-            array( 'label' => 'Get Course Info / Callback', 'query' => 'I want to enquire about a course' ),
         );
     }
 

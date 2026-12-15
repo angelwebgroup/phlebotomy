@@ -3,7 +3,7 @@
  * Plugin Name: Smart Site Assistant
  * Plugin URI:  https://example.com/smart-site-assistant
  * Description: Instant, zero-cost, zero-limit AI-style website assistant that answers visitor questions directly from your WordPress content with a modern, human-like chat interface.
- * Version:     1.2.0
+ * Version:     1.2.2
  * Author:      Custom Build
  * License:     GPL-2.0+
  * Text Domain: smart-site-assistant
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'SSA_VERSION', '1.2.0' );
+define( 'SSA_VERSION', '1.2.2' );
 define( 'SSA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SSA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
@@ -37,7 +37,7 @@ function ssa_get_default_options() {
         'contact_url'            => home_url( '/contact/' ),
         'notify_email'           => get_option( 'admin_email' ),
         'ask_lead_after_answer'  => 0,
-        'post_types'             => array( 'page', 'post' ),
+        'post_types'             => array( 'page', 'post', 'mc_course', 'mc_elearning' ),
         'custom_qa'        => "What are your hours? | You can reach us through our website anytime, or visit our Contact page for full support hours.\nHow can I contact you? | You can reach our team directly via the Contact page on this website.",
     );
 }

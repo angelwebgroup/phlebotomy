@@ -803,9 +803,17 @@ function mc_render_admin_reviews_page() {
 		$notice = sprintf( 'Saved Featured Video & %d Video Testimonial(s).', count( $saved_vids ) );
 	}
 
-	// Save Text Testimonials + Google Reviews Summary.
-	if ( isset( $_POST['mc_save_reviews'] ) && check_admin_referer( 'mc_reviews_nonce' ) ) {
-		$active_tab     = 'text';
+	// Save Text Testimonials + Google Reviews Display Mode & Live Sync.
+	if ( ( isset( $_POST['mc_save_reviews'] ) || isset( $_POST['mc_refresh_google_reviews'] ) ) && check_admin_referer( 'mc_reviews_nonce' ) ) {
+		$active_tab = 'text';
+		$mode       = sanitize_key( (string) wp_unslash( $_POST['mc_reviews_display_mode'] ?? 'manual' ) );
+		if ( ! in_array( $mode, array( 'manual', 'google', 'both' ), true ) ) {
+			$mode = 'manual';
+		}
+		update_option( 'mc_reviews_display_mode', $mode, false );
+		update_option( 'mc_google_place_id', sanitize_text_field( (string) wp_unslash( $_POST['mc_google_place_id'] ?? '' ) ), false );
+		update_option( 'mc_google_places_api_key', sanitize_text_field( (string) wp_unslash( $_POST['mc_google_places_api_key'] ?? '' ) ), false );
+
 		$overall_rating = sanitize_text_field( (string) wp_unslash( $_POST['mc_reviews_overall_rating'] ?? '4.9' ) );
 		$total_count    = sanitize_text_field( (string) wp_unslash( $_POST['mc_reviews_total_count'] ?? '320' ) );
 		update_option( 'mc_reviews_overall_rating', $overall_rating ?: '4.9', false );
@@ -834,7 +842,15 @@ function mc_render_admin_reviews_page() {
 		}
 
 		update_option( 'mc_clinic_reviews', $saved, false );
-		$notice = sprintf( 'Saved %d Text Testimonial(s). All Google Reviews carousels updated immediately.', count( $saved ) );
+		delete_transient( 'mc_google_live_reviews_cache' );
+		if ( isset( $_POST['mc_refresh_google_reviews'] ) ) {
+			$live   = mc_fetch_google_live_reviews( true );
+			$notice = ! empty( $live['error'] )
+				? 'Settings saved. Google Live Sync Error: ' . $live['error']
+				: sprintf( 'Synced %d live Google review(s) (Rating: %s, Total: %s).', count( $live['reviews'] ), $live['rating'] ?: '—', $live['count'] ?: '—' );
+		} else {
+			$notice = sprintf( 'Saved display settings & %d manual review(s).', count( $saved ) );
+		}
 	}
 
 	$videos  = mc_get_clinic_videos( false );
@@ -920,11 +936,66 @@ function mc_render_admin_reviews_page() {
 			</form>
 
 		<?php else : ?>
+			<?php
+			$rev_mode   = get_option( 'mc_reviews_display_mode', 'manual' );
+			$g_place_id = get_option( 'mc_google_place_id', '' );
+			$g_api_key  = get_option( 'mc_google_places_api_key', '' );
+			?>
 			<form method="post">
 				<?php wp_nonce_field( 'mc_reviews_nonce' ); ?>
 
 				<div class="mc-settings-card" style="margin-bottom:16px;">
-					<h2 style="margin-top:0;">Google Reviews Summary Card</h2>
+					<h2 style="margin-top:0;">Reviews Display Mode &amp; Google Live Sync</h2>
+					<p class="description" style="margin-bottom:12px;">Choose whether the website displays <strong>Live Google Reviews</strong>, <strong>Manually Added Reviews</strong>, or <strong>Both</strong> at the same time. (Video testimonials remain active separately.)</p>
+
+					<div style="margin-bottom:14px;">
+						<label style="display:block;font-weight:600;margin-bottom:6px;">Active Display Mode</label>
+						<select name="mc_reviews_display_mode" class="regular-text">
+							<option value="manual" <?php selected( 'manual', $rev_mode ); ?>>Manual Reviews Only</option>
+							<option value="google" <?php selected( 'google', $rev_mode ); ?>>Google Live Reviews Only</option>
+							<option value="both" <?php selected( 'both', $rev_mode ); ?>>Both (Google Live + Manual Reviews)</option>
+						</select>
+					</div>
+
+					<div class="mc-form-row-2" style="max-width:780px;margin-bottom:12px;">
+						<div>
+							<label>Google Place ID</label>
+							<input type="text" name="mc_google_place_id" class="widefat" value="<?php echo esc_attr( $g_place_id ); ?>" placeholder="ChIJ...">
+						</div>
+						<div>
+							<label>Google Places API Key</label>
+							<input type="text" name="mc_google_places_api_key" class="widefat" value="<?php echo esc_attr( $g_api_key ); ?>" placeholder="AIza...">
+						</div>
+					</div>
+					<p style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+						<button type="submit" name="mc_refresh_google_reviews" value="1" class="button button-secondary">Save &amp; Sync Live Google Reviews Now</button>
+						<button type="button" class="button" id="mc-toggle-google-guide">How to Get Place ID &amp; API Key?</button>
+						<span style="color:#065F46;font-size:12.5px;font-weight:600;">&#10003; Auto-Sync Enabled (refreshes automatically)</span>
+					</p>
+					<div id="mc-google-guide-box" style="display:none;margin-top:14px;padding:14px 16px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;max-width:780px;">
+						<h4 style="margin:0 0 8px;">Step-by-Step: Get Your Google Place ID &amp; Places API Key</h4>
+						<ol style="margin:0 0 8px 18px;line-height:1.7;">
+							<li><strong>Get Google Place ID:</strong> Open <a href="https://developers.google.com/maps/documentation/places/web-service/place-id#find-id" target="_blank" rel="noopener">Google Place ID Finder &rarr;</a>, search your business name (e.g. <em>Maxis Healthcare London</em>), and copy the <code>ChIJ...</code> Place ID.</li>
+							<li><strong>Enable Places API:</strong> Open <a href="https://console.cloud.google.com/apis/library/places-backend.googleapis.com" target="_blank" rel="noopener">Google Cloud Places API &rarr;</a> and click <strong>Enable</strong>.</li>
+							<li><strong>Create API Key:</strong> Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Credentials &rarr;</a>, click <strong>+ Create Credentials &rarr; API Key</strong>, copy the <code>AIza...</code> key, and paste both fields above.</li>
+						</ol>
+						<p class="description" style="margin:0;">Once saved, reviews sync automatically in the background — or click <strong>Save &amp; Sync Live Google Reviews Now</strong> to test immediately.</p>
+					</div>
+					<script>
+					(function(){
+						var btn = document.getElementById('mc-toggle-google-guide');
+						var box = document.getElementById('mc-google-guide-box');
+						if (btn && box) {
+							btn.addEventListener('click', function(){
+								box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+							});
+						}
+					})();
+					</script>
+				</div>
+
+				<div class="mc-settings-card" style="margin-bottom:16px;">
+					<h2 style="margin-top:0;">Manual Summary Fallback (used when Manual mode is active)</h2>
 					<div class="mc-form-row-2" style="max-width:440px;">
 						<div>
 							<label>Overall Rating (e.g., 4.9)</label>

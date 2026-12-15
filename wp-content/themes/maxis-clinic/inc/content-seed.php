@@ -336,6 +336,104 @@ function mc_get_default_testimonials() {
  * @param bool $active_only Filter to active reviews only.
  * @return array<int, array<string, mixed>>
  */
+/**
+ * Fetch live Google Reviews via Google Places Details API (cached for 6 hours).
+ *
+ * @param bool $force_refresh Bypass transient cache.
+ * @return array<string, mixed> ['reviews' => array, 'rating' => string, 'count' => string, 'error' => string]
+ */
+function mc_fetch_google_live_reviews( $force_refresh = false ) {
+	$place_id = trim( (string) get_option( 'mc_google_place_id', '' ) );
+	$api_key  = trim( (string) get_option( 'mc_google_places_api_key', '' ) );
+
+	if ( '' === $place_id || '' === $api_key ) {
+		return array( 'reviews' => array(), 'rating' => '', 'count' => '', 'error' => 'Missing Place ID or API Key.' );
+	}
+
+	if ( ! $force_refresh ) {
+		$cached = get_transient( 'mc_google_live_reviews_cache' );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+	}
+
+	$url = add_query_arg(
+		array(
+			'place_id'     => $place_id,
+			'fields'       => 'rating,user_ratings_total,reviews',
+			'reviews_sort' => 'newest',
+			'key'          => $api_key,
+		),
+		'https://maps.googleapis.com/maps/api/place/details/json'
+	);
+
+	$res = wp_remote_get( $url, array( 'timeout' => 12 ) );
+	if ( is_wp_error( $res ) ) {
+		return array( 'reviews' => array(), 'rating' => '', 'count' => '', 'error' => $res->get_error_message() );
+	}
+
+	$body = json_decode( wp_remote_retrieve_body( $res ), true );
+	if ( empty( $body ) || 'OK' !== ( $body['status'] ?? '' ) ) {
+		$err = $body['error_message'] ?? ( $body['status'] ?? 'Unknown Google Places API error' );
+		return array( 'reviews' => array(), 'rating' => '', 'count' => '', 'error' => $err );
+	}
+
+	$result  = $body['result'] ?? array();
+	$reviews = array();
+	if ( ! empty( $result['reviews'] ) && is_array( $result['reviews'] ) ) {
+		foreach ( $result['reviews'] as $rv ) {
+			$txt = trim( (string) ( $rv['text'] ?? '' ) );
+			if ( '' === $txt ) {
+				continue;
+			}
+			$rel_time  = ! empty( $rv['relative_time_description'] ) ? $rv['relative_time_description'] : 'Verified';
+			$reviews[] = array(
+				'name'   => sanitize_text_field( (string) ( $rv['author_name'] ?? 'Google Reviewer' ) ),
+				'role'   => 'Google Review · ' . sanitize_text_field( $rel_time ),
+				'rating' => max( 1, min( 5, (int) ( $rv['rating'] ?? 5 ) ) ),
+				'text'   => sanitize_textarea_field( $txt ),
+				'active' => 1,
+				'source' => 'google',
+			);
+		}
+	}
+
+	$out = array(
+		'reviews' => $reviews,
+		'rating'  => ! empty( $result['rating'] ) ? number_format( (float) $result['rating'], 1 ) : '',
+		'count'   => ! empty( $result['user_ratings_total'] ) ? (string) (int) $result['user_ratings_total'] : '',
+		'error'   => '',
+	);
+
+	set_transient( 'mc_google_live_reviews_cache', $out, 6 * HOUR_IN_SECONDS );
+	return $out;
+}
+
+/**
+ * Background WP-Cron auto-refresh for live Google Reviews (every 6 hours).
+ */
+function mc_schedule_google_reviews_cron() {
+	if ( ! wp_next_scheduled( 'mc_auto_sync_google_reviews_event' ) ) {
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'twicedaily', 'mc_auto_sync_google_reviews_event' );
+	}
+}
+add_action( 'init', 'mc_schedule_google_reviews_cron' );
+
+function mc_run_google_reviews_cron() {
+	$mode = get_option( 'mc_reviews_display_mode', 'manual' );
+	if ( 'google' === $mode || 'both' === $mode ) {
+		mc_fetch_google_live_reviews( true );
+	}
+}
+add_action( 'mc_auto_sync_google_reviews_event', 'mc_run_google_reviews_cron' );
+
+/**
+ * Get testimonials for frontend display based on admin Display Mode:
+ * 'manual' (default), 'google' (live Google only), or 'both' (Google live + Manual).
+ *
+ * @param bool $active_only Filter to active reviews only (for manual reviews).
+ * @return array<int, array<string, mixed>>
+ */
 function mc_get_verified_testimonials( $active_only = true ) {
 	$saved = get_option( 'mc_clinic_reviews', null );
 	if ( null === $saved || ! is_array( $saved ) ) {
@@ -359,15 +457,41 @@ function mc_get_verified_testimonials( $active_only = true ) {
 		);
 	}
 
+	// Admin table needs manual list directly when $active_only is false.
+	if ( ! $active_only ) {
+		return $saved;
+	}
+
+	$mode = get_option( 'mc_reviews_display_mode', 'manual' );
+	if ( 'google' === $mode || 'both' === $mode ) {
+		$live = mc_fetch_google_live_reviews( false );
+		if ( ! empty( $live['reviews'] ) ) {
+			if ( 'google' === $mode ) {
+				return $live['reviews'];
+			}
+			return array_merge( $live['reviews'], $saved );
+		}
+	}
+
 	return $saved;
 }
 
 /**
- * Overall Google Reviews summary rating & count (editable in Clinic Bookings -> Reviews).
+ * Overall Google Reviews summary rating & count (uses live Google summary when enabled & connected).
  *
  * @return array<string, string>
  */
 function mc_get_reviews_summary() {
+	$mode = get_option( 'mc_reviews_display_mode', 'manual' );
+	if ( 'google' === $mode || 'both' === $mode ) {
+		$live = mc_fetch_google_live_reviews( false );
+		if ( ! empty( $live['rating'] ) && ! empty( $live['count'] ) ) {
+			return array(
+				'rating' => $live['rating'],
+				'count'  => $live['count'],
+			);
+		}
+	}
 	return array(
 		'rating' => (string) get_option( 'mc_reviews_overall_rating', '4.9' ),
 		'count'  => (string) get_option( 'mc_reviews_total_count', '320' ),

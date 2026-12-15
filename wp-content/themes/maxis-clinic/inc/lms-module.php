@@ -166,23 +166,75 @@ function mc_lms_get_student_progress( $user_id, $course_id ) {
     );
 }
 
-function mc_lms_get_or_issue_certificate( $user_id, $course_id ) {
+function mc_lms_get_or_issue_certificate( $user_id, $course_id, $force_digital = false ) {
     $certs = get_user_meta( $user_id, '_mlms_certificates', true );
     if ( ! is_array( $certs ) ) {
         $certs = array();
     }
-    if ( ! empty( $certs[ $course_id ] ) ) {
+    if ( ! $force_digital && ! empty( $certs[ $course_id ] ) ) {
         return $certs[ $course_id ];
     }
 
     $options = mc_lms_get_options();
-    $code    = strtoupper( $options['cert_prefix'] . $course_id . '-' . $user_id . '-' . wp_generate_password( 5, false, false ) );
+    $code    = ! empty( $certs[ $course_id ]['code'] )
+        ? $certs[ $course_id ]['code']
+        : strtoupper( $options['cert_prefix'] . $course_id . '-' . $user_id . '-' . wp_generate_password( 5, false, false ) );
     $record  = array(
         'code'      => $code,
         'issued_at' => current_time( 'F j, Y' ),
+        'type'      => 'digital',
     );
     $certs[ $course_id ] = $record;
     update_user_meta( $user_id, '_mlms_certificates', $certs );
+    return $record;
+}
+
+function mc_lms_issue_custom_certificate( $user_id, $course_id, $attachment_id ) {
+    $file_url = wp_get_attachment_url( $attachment_id );
+    if ( ! $file_url ) {
+        return false;
+    }
+    $certs = get_user_meta( $user_id, '_mlms_certificates', true );
+    if ( ! is_array( $certs ) ) {
+        $certs = array();
+    }
+    $options = mc_lms_get_options();
+    $code    = ! empty( $certs[ $course_id ]['code'] )
+        ? $certs[ $course_id ]['code']
+        : strtoupper( $options['cert_prefix'] . $course_id . '-' . $user_id . '-' . wp_generate_password( 5, false, false ) );
+
+    $record = array(
+        'code'      => $code,
+        'issued_at' => current_time( 'F j, Y' ),
+        'type'      => 'custom',
+        'file_id'   => (int) $attachment_id,
+        'file_url'  => $file_url,
+        'file_mime' => (string) get_post_mime_type( $attachment_id ),
+    );
+    $certs[ $course_id ] = $record;
+    update_user_meta( $user_id, '_mlms_certificates', $certs );
+
+    $reqs = get_user_meta( $user_id, '_mlms_cert_requests', true );
+    if ( ! is_array( $reqs ) ) {
+        $reqs = array();
+    }
+    $reqs[ $course_id ] = array(
+        'status'       => 'approved',
+        'requested_at' => isset( $reqs[ $course_id ]['requested_at'] ) ? $reqs[ $course_id ]['requested_at'] : current_time( 'Y-m-d H:i' ),
+        'approved_at'  => current_time( 'Y-m-d H:i' ),
+    );
+    update_user_meta( $user_id, '_mlms_cert_requests', $reqs );
+
+    $user = get_userdata( $user_id );
+    if ( $user && is_email( $user->user_email ) ) {
+        $course_title = get_the_title( $course_id );
+        wp_mail(
+            $user->user_email,
+            '[' . $options['org_name'] . '] Your Certificate is Ready!',
+            "Hi {$user->display_name},\n\nYour Certificate of Completion for \"{$course_title}\" has been uploaded and approved.\nCertificate ID: {$record['code']}\n\nSign in to the eLearning Portal to view or download your certificate.\n"
+        );
+    }
+
     return $record;
 }
 
@@ -190,11 +242,90 @@ function mc_lms_get_or_issue_certificate( $user_id, $course_id ) {
  * ADMIN: Submenus under eLearning Courses + Course Details & Chapters Boxes
  * ========================================================================= */
 
+function mc_lms_get_pending_cert_requests() {
+    $users = get_users(
+        array(
+            'number'     => 250,
+            'meta_query' => array(
+                array( 'key' => '_mlms_cert_requests', 'compare' => 'EXISTS' ),
+            ),
+        )
+    );
+    $pending = array();
+    foreach ( $users as $user ) {
+        $reqs = get_user_meta( $user->ID, '_mlms_cert_requests', true );
+        if ( ! is_array( $reqs ) ) {
+            continue;
+        }
+        foreach ( $reqs as $cid => $req ) {
+            if ( ! is_array( $req ) || ( $req['status'] ?? '' ) !== 'requested' ) {
+                continue;
+            }
+            $course_title = get_the_title( (int) $cid );
+            if ( ! $course_title ) {
+                continue;
+            }
+            $pending[] = array(
+                'user_id'      => $user->ID,
+                'name'         => $user->display_name,
+                'email'        => $user->user_email,
+                'course_id'    => (int) $cid,
+                'course_title' => $course_title,
+                'requested_at' => $req['requested_at'] ?? '',
+                'approve_url'  => wp_nonce_url(
+                    admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress&mc_lms_approve_uid=' . $user->ID . '&mc_lms_cid=' . (int) $cid ),
+                    'mc_lms_admin_act'
+                ),
+            );
+        }
+    }
+    return $pending;
+}
+
+function mc_lms_register_dashboard_widget() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+    $pending = mc_lms_get_pending_cert_requests();
+    $badge   = count( $pending ) > 0 ? ' (' . count( $pending ) . ' Pending)' : '';
+    wp_add_dashboard_widget(
+        'mc_lms_cert_requests_widget',
+        'eLearning Certificate Requests' . $badge,
+        'mc_lms_render_dashboard_widget'
+    );
+}
+add_action( 'wp_dashboard_setup', 'mc_lms_register_dashboard_widget' );
+
+function mc_lms_render_dashboard_widget() {
+    $pending  = mc_lms_get_pending_cert_requests();
+    $page_url = admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress' );
+    if ( empty( $pending ) ) {
+        echo '<p style="margin:0 0 10px;color:#475569;">No pending certificate requests right now.</p>';
+        echo '<a href="' . esc_url( $page_url ) . '" class="button button-secondary">View All Student Progress &rarr;</a>';
+        return;
+    }
+    echo '<table class="widefat striped" style="margin-bottom:10px;"><thead><tr><th>Student</th><th>Course</th><th>Action</th></tr></thead><tbody>';
+    foreach ( $pending as $item ) {
+        echo '<tr>';
+        echo '<td><strong>' . esc_html( $item['name'] ) . '</strong><br><small>' . esc_html( $item['email'] ) . '</small></td>';
+        echo '<td>' . esc_html( $item['course_title'] ) . '<br><small style="color:#64748B;">' . esc_html( $item['requested_at'] ) . '</small></td>';
+        echo '<td><a href="' . esc_url( $item['approve_url'] ) . '" class="button button-primary button-small">Approve</a></td>';
+        echo '</tr>';
+    }
+    echo '</tbody></table>';
+    echo '<a href="' . esc_url( $page_url ) . '" class="button button-secondary">Open Student Progress &rarr;</a>';
+}
+
 function mc_lms_admin_menus() {
+    $pending_count = count( mc_lms_get_pending_cert_requests() );
+    $progress_lbl  = $pending_count > 0
+        ? 'Student Progress <span class="awaiting-mod count-' . (int) $pending_count . '"><span class="pending-count">' . (int) $pending_count . '</span></span>'
+        : 'Student Progress';
+
     add_submenu_page(
         'edit.php?post_type=mc_elearning',
         'Student Progress & Certificate Requests',
-        'Student Progress',
+        $progress_lbl,
         'manage_options',
         'mc-lms-progress',
         'mc_lms_render_progress_page'
@@ -640,10 +771,34 @@ function mc_lms_handle_admin_actions() {
         exit;
     }
 
+    if ( ! empty( $_POST['mc_lms_action'] ) && 'assign_custom_cert' === $_POST['mc_lms_action'] && ! empty( $_POST['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'mc_lms_admin_act' ) ) {
+        $uid = ! empty( $_POST['mc_lms_uid'] ) ? (int) $_POST['mc_lms_uid'] : 0;
+        $cid = ! empty( $_POST['mc_lms_cid'] ) ? (int) $_POST['mc_lms_cid'] : 0;
+        if ( $uid && $cid ) {
+            $att_id = ! empty( $_POST['mc_cert_media_id'] ) ? (int) $_POST['mc_cert_media_id'] : 0;
+            if ( ! empty( $_FILES['mc_cert_file']['name'] ) ) {
+                require_once ABSPATH . 'wp-admin/includes/file.php';
+                require_once ABSPATH . 'wp-admin/includes/media.php';
+                require_once ABSPATH . 'wp-admin/includes/image.php';
+                $uploaded_id = media_handle_upload( 'mc_cert_file', 0 );
+                if ( ! is_wp_error( $uploaded_id ) ) {
+                    $att_id = (int) $uploaded_id;
+                }
+            }
+            if ( $att_id > 0 && mc_lms_issue_custom_certificate( $uid, $cid, $att_id ) ) {
+                wp_safe_redirect( admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress&mc_msg=approved_custom' ) );
+                exit;
+            }
+        }
+        wp_safe_redirect( admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress&mc_msg=upload_err' ) );
+        exit;
+    }
+
     if ( ! empty( $_GET['mc_lms_approve_uid'] ) && ! empty( $_GET['mc_lms_cid'] ) && ! empty( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'mc_lms_admin_act' ) ) {
-        $uid  = (int) $_GET['mc_lms_approve_uid'];
-        $cid  = (int) $_GET['mc_lms_cid'];
-        $cert = mc_lms_get_or_issue_certificate( $uid, $cid );
+        $uid           = (int) $_GET['mc_lms_approve_uid'];
+        $cid           = (int) $_GET['mc_lms_cid'];
+        $force_digital = ! empty( $_GET['mc_lms_digital'] );
+        $cert          = mc_lms_get_or_issue_certificate( $uid, $cid, $force_digital );
 
         $reqs = get_user_meta( $uid, '_mlms_cert_requests', true );
         if ( ! is_array( $reqs ) ) $reqs = array();
@@ -742,7 +897,65 @@ function mc_lms_handle_csv_export() {
 }
 add_action( 'admin_init', 'mc_lms_handle_csv_export' );
 
+function mc_lms_render_admin_cert_controls( $uid, $cid, $cert = null, $req = null, $is_done = false ) {
+    $approve_url = wp_nonce_url(
+        admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress&mc_lms_approve_uid=' . (int) $uid . '&mc_lms_cid=' . (int) $cid . '&mc_lms_digital=1' ),
+        'mc_lms_admin_act'
+    );
+
+    if ( $cert ) {
+        $is_custom = ! empty( $cert['type'] ) && 'custom' === $cert['type'] && ! empty( $cert['file_url'] );
+        echo '<span style="color:#0F766E;font-weight:600;">' . esc_html( $cert['code'] ) . '</span> ';
+        if ( $is_custom ) {
+            echo '<span style="background:#EEF2FF;color:#3730A3;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;">Custom File</span>';
+            echo '<br><a href="' . esc_url( $cert['file_url'] ) . '" target="_blank" rel="noopener" style="font-size:12px;">View Uploaded File &rarr;</a>';
+        } else {
+            echo '<span style="background:#ECFDF5;color:#065F46;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;">System Digital</span>';
+        }
+        echo '<br><small>Issued ' . esc_html( $cert['issued_at'] ) . '</small>';
+        echo '<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:11.5px;color:#0C8870;font-weight:600;">Change / Upload PDF or Image</summary>';
+    } elseif ( $req && 'requested' === ( $req['status'] ?? '' ) ) {
+        echo '<span style="color:#B45309;font-weight:600;">⏳ Requested (' . esc_html( $req['requested_at'] ) . ')</span><br>';
+        echo '<div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">';
+        echo '<a href="' . esc_url( $approve_url ) . '" class="button button-primary button-small" style="text-align:center;">✓ Assign System Digital Certificate</a>';
+    } elseif ( $is_done ) {
+        echo '<em>100% — Awaiting claim</em><br>';
+        echo '<div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">';
+        echo '<a href="' . esc_url( $approve_url ) . '" class="button button-small" style="text-align:center;">Assign System Digital Certificate</a>';
+    } else {
+        echo '—';
+        return;
+    }
+    ?>
+    <form method="post" enctype="multipart/form-data" style="margin-top:4px;padding:8px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;">
+        <?php wp_nonce_field( 'mc_lms_admin_act' ); ?>
+        <input type="hidden" name="mc_lms_action" value="assign_custom_cert" />
+        <input type="hidden" name="mc_lms_uid" value="<?php echo esc_attr( (int) $uid ); ?>" />
+        <input type="hidden" name="mc_lms_cid" value="<?php echo esc_attr( (int) $cid ); ?>" />
+        <input type="hidden" name="mc_cert_media_id" class="mc-cert-media-id" value="" />
+        <div style="font-size:11px;font-weight:600;color:#334155;margin-bottom:4px;">Or Upload Custom PDF / Image:</div>
+        <input type="file" name="mc_cert_file" accept=".pdf,image/*" style="font-size:11px;max-width:210px;margin-bottom:5px;display:block;" />
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="submit" class="button button-secondary button-small">Upload &amp; Issue</button>
+            <button type="button" class="button button-small mc-pick-cert-media">Media Library</button>
+            <?php if ( $cert && ! empty( $cert['type'] ) && 'custom' === $cert['type'] ) : ?>
+                <a href="<?php echo esc_url( $approve_url ); ?>" class="button button-small">Use System Digital</a>
+            <?php endif; ?>
+        </div>
+    </form>
+    <?php
+    if ( $cert ) {
+        echo '</details>';
+    } else {
+        echo '</div>';
+    }
+}
+
 function mc_lms_render_progress_page() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+    wp_enqueue_media();
     $courses    = get_posts( array( 'post_type' => array( 'mc_elearning', 'mc_course' ), 'post_status' => 'publish', 'posts_per_page' => -1 ) );
     $course_map = array();
     foreach ( $courses as $c ) {
@@ -783,10 +996,21 @@ function mc_lms_render_progress_page() {
                 $m = sanitize_key( wp_unslash( $_GET['mc_msg'] ) );
                 if ( 'toggled' === $m ) echo 'Student profile status updated.';
                 elseif ( 'verified' === $m ) echo 'Student email marked as verified.';
-                elseif ( 'approved' === $m ) echo 'Certificate approved, issued, and student notified by email!';
+                elseif ( 'approved' === $m ) echo 'System Digital Certificate approved, issued, and student notified by email!';
+                elseif ( 'approved_custom' === $m ) echo 'Custom PDF/Image Certificate uploaded, assigned, and student notified by email!';
+                elseif ( 'upload_err' === $m ) echo 'Please select a PDF or image file to upload.';
                 elseif ( 'test_created' === $m ) echo 'eLearning Course Test page created at <code>/elearning-course-test/</code>!';
                 ?>
             </p></div>
+        <?php endif; ?>
+        <?php
+        $pending_reqs = mc_lms_get_pending_cert_requests();
+        if ( ! empty( $pending_reqs ) ) :
+            ?>
+            <div style="background:#FFFBEB;border:1px solid #FCD34D;border-left:4px solid #D97706;border-radius:8px;padding:12px 16px;max-width:1150px;margin:14px 0;color:#92400E;">
+                <strong>⏳ <?php echo esc_html( count( $pending_reqs ) ); ?> Pending Certificate Request(s):</strong>
+                Assign a System Digital Certificate or upload a custom PDF/Image in the highlighted row(s) below.
+            </div>
         <?php endif; ?>
         <?php if ( empty( $users ) ) : ?>
             <p>No students have registered yet.</p>
@@ -850,9 +1074,9 @@ function mc_lms_render_progress_page() {
                             $prog        = mc_lms_get_student_progress( $user->ID, $cid );
                             $cert        = isset( $certs[ $cid ] ) ? $certs[ $cid ] : null;
                             $req         = isset( $reqs[ $cid ] ) ? $reqs[ $cid ] : null;
-                            $approve_url = wp_nonce_url( admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress&mc_lms_approve_uid=' . $user->ID . '&mc_lms_cid=' . $cid ), 'mc_lms_admin_act' );
+                            $is_pending  = ( ! $cert && $req && 'requested' === ( $req['status'] ?? '' ) );
                             ?>
-                            <tr>
+                            <tr<?php echo $is_pending ? ' style="background:#FFFBEB;"' : ''; ?>>
                                 <td><?php echo esc_html( date_i18n( 'Y-m-d H:i', strtotime( $user->user_registered ) ) ); ?></td>
                                 <td><strong><?php echo esc_html( $user->display_name ); ?></strong></td>
                                 <td>
@@ -874,18 +1098,7 @@ function mc_lms_render_progress_page() {
                                     <small><?php echo esc_html( $prog['completed'] . ' / ' . $prog['total'] . ' (' . $prog['percent'] . '%)' ); ?></small>
                                 </td>
                                 <td>
-                                    <?php if ( $cert ) : ?>
-                                        <span style="color:#0F766E;font-weight:600;"><?php echo esc_html( $cert['code'] ); ?></span>
-                                        <br /><small>Issued <?php echo esc_html( $cert['issued_at'] ); ?></small>
-                                    <?php elseif ( $req && 'requested' === $req['status'] ) : ?>
-                                        <span style="color:#B45309;font-weight:600;">⏳ Requested (<?php echo esc_html( $req['requested_at'] ); ?>)</span><br>
-                                        <a href="<?php echo esc_url( $approve_url ); ?>" class="button button-primary button-small" style="margin-top:4px;">Approve &amp; Issue</a>
-                                    <?php elseif ( $prog['is_done'] ) : ?>
-                                        <em>100% — Awaiting claim</em><br>
-                                        <a href="<?php echo esc_url( $approve_url ); ?>" class="button button-small" style="margin-top:4px;">Issue Now</a>
-                                    <?php else : ?>
-                                        —
-                                    <?php endif; ?>
+                                    <?php mc_lms_render_admin_cert_controls( $user->ID, $cid, $cert, $req, $prog['is_done'] ); ?>
                                 </td>
                             </tr>
                             <?php
@@ -895,6 +1108,25 @@ function mc_lms_render_progress_page() {
                 </tbody>
             </table>
         <?php endif; ?>
+        <script>
+        jQuery(function($){
+            $(document).on('click', '.mc-pick-cert-media', function(e){
+                e.preventDefault();
+                var $form = $(this).closest('form');
+                var frame = wp.media({
+                    title: 'Select Student Certificate (PDF or Image)',
+                    button: { text: 'Use & Issue Certificate' },
+                    multiple: false
+                });
+                frame.on('select', function(){
+                    var att = frame.state().get('selection').first().toJSON();
+                    $form.find('.mc-cert-media-id').val(att.id);
+                    $form.trigger('submit');
+                });
+                frame.open();
+            });
+        });
+        </script>
     </div>
     <?php
 }
@@ -1239,11 +1471,26 @@ class MC_LMS_Frontend {
             $user         = wp_get_current_user();
             $options      = mc_lms_get_options();
             $course_title = get_the_title( $course_id );
-            if ( ! empty( $options['lead_email'] ) ) {
+            $admin_url    = admin_url( 'edit.php?post_type=mc_elearning&page=mc-lms-progress' );
+            $recipients   = array_unique(
+                array_filter(
+                    array(
+                        sanitize_email( $options['lead_email'] ?? '' ),
+                        sanitize_email( get_option( 'admin_email' ) ),
+                    ),
+                    'is_email'
+                )
+            );
+            if ( ! empty( $recipients ) ) {
                 wp_mail(
-                    sanitize_email( $options['lead_email'] ),
+                    $recipients,
                     '[' . $options['org_name'] . '] Certificate Request: ' . $user->display_name,
-                    "Student completed 100% and requested a certificate:\n\nStudent: {$user->display_name}\nEmail: {$user->user_email}\nCourse: {$course_title}\n\nApprove in WordPress Admin -> eLearning Courses -> Student Progress.\n"
+                    "A student has completed 100% of an eLearning course and requested a certificate:\n\n"
+                    . "Student: {$user->display_name}\n"
+                    . "Email: {$user->user_email}\n"
+                    . "Course: {$course_title}\n"
+                    . "Requested At: " . current_time( 'Y-m-d H:i' ) . "\n\n"
+                    . "Review & approve in WordPress Admin:\n{$admin_url}\n"
                 );
             }
 
@@ -1342,9 +1589,11 @@ class MC_LMS_Frontend {
 
         if ( ! empty( $_GET['mlms_cert'] ) && is_user_logged_in() ) {
             $this->render_certificate_view( (int) $_GET['mlms_cert'] );
-        } elseif ( is_user_logged_in() && ! empty( $_GET['mlms_tab'] ) && in_array( $_GET['mlms_tab'], array( 'profile', 'history', 'password' ), true ) ) {
+        } elseif ( is_user_logged_in() && ! empty( $_GET['mlms_tab'] ) && in_array( $_GET['mlms_tab'], array( 'certificates', 'profile', 'history', 'password' ), true ) ) {
             $tab = sanitize_key( wp_unslash( $_GET['mlms_tab'] ) );
-            if ( 'profile' === $tab ) {
+            if ( 'certificates' === $tab ) {
+                $this->render_certificates_tab();
+            } elseif ( 'profile' === $tab ) {
                 $this->render_profile_tab();
             } elseif ( 'history' === $tab ) {
                 $this->render_history_tab();
@@ -1389,12 +1638,104 @@ class MC_LMS_Frontend {
                 </div>
             </div>
             <div class="mlms-account-links">
-                <a href="<?php echo esc_url( $portal_url ); ?>" class="<?php echo 'courses' === $active_tab ? 'is-active' : ''; ?>">My Courses</a>
-                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'profile', $portal_url ) ); ?>" class="<?php echo 'profile' === $active_tab ? 'is-active' : ''; ?>">Update Profile</a>
-                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'history', $portal_url ) ); ?>" class="<?php echo 'history' === $active_tab ? 'is-active' : ''; ?>">Purchase History</a>
-                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'password', $portal_url ) ); ?>" class="<?php echo 'password' === $active_tab ? 'is-active' : ''; ?>">Change Password</a>
-                <a href="<?php echo esc_url( wp_logout_url( get_permalink() ) ); ?>" class="mlms-logout-link">Log Out</a>
+                <a href="<?php echo esc_url( $portal_url ); ?>" class="<?php echo 'courses' === $active_tab ? 'is-active' : ''; ?>">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    <span>My Courses</span>
+                </a>
+                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'certificates', $portal_url ) ); ?>" class="<?php echo 'certificates' === $active_tab ? 'is-active' : ''; ?>">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                    <span>Certificates</span>
+                </a>
+                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'profile', $portal_url ) ); ?>" class="<?php echo 'profile' === $active_tab ? 'is-active' : ''; ?>">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Update Profile</span>
+                </a>
+                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'history', $portal_url ) ); ?>" class="<?php echo 'history' === $active_tab ? 'is-active' : ''; ?>">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span>Purchase History</span>
+                </a>
+                <a href="<?php echo esc_url( add_query_arg( 'mlms_tab', 'password', $portal_url ) ); ?>" class="<?php echo 'password' === $active_tab ? 'is-active' : ''; ?>">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Change Password</span>
+                </a>
+                <a href="<?php echo esc_url( wp_logout_url( get_permalink() ) ); ?>" class="mlms-logout-link">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Log Out</span>
+                </a>
             </div>
+        </div>
+        <?php
+    }
+
+    private function render_certificates_tab() {
+        $this->render_account_bar();
+        $user_id    = get_current_user_id();
+        $certs      = get_user_meta( $user_id, '_mlms_certificates', true );
+        $reqs       = get_user_meta( $user_id, '_mlms_cert_requests', true );
+        $enrolled   = get_user_meta( $user_id, '_mlms_enrolled_courses', true );
+        $portal_url = remove_query_arg( array( 'mlms_course', 'mlms_learn', 'mlms_ch', 'mlms_cert', 'mlms_tab' ) );
+        if ( ! is_array( $certs ) ) $certs = array();
+        if ( ! is_array( $reqs ) ) $reqs = array();
+        if ( ! is_array( $enrolled ) ) $enrolled = array();
+        ?>
+        <div class="mlms-detail-card mlms-account-panel">
+            <h3>My Certificates</h3>
+            <?php if ( empty( $certs ) && empty( $reqs ) ) : ?>
+                <p class="mlms-muted">You haven't earned any certificates yet. Complete 100% of a course's chapters and click <strong>Claim Your Certificate</strong>.</p>
+                <a href="<?php echo esc_url( $portal_url ); ?>" class="mlms-btn-primary">Browse My Courses &rarr;</a>
+            <?php else : ?>
+                <div style="overflow-x:auto;">
+                    <table class="mlms-history-table">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Certificate ID</th>
+                                <th>Issued Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $course_ids = array_unique( array_merge( array_keys( $certs ), array_keys( $reqs ) ) );
+                            foreach ( $course_ids as $cid ) :
+                                $c = get_post( (int) $cid );
+                                if ( ! $c ) {
+                                    continue;
+                                }
+                                $cert      = isset( $certs[ $cid ] ) ? $certs[ $cid ] : null;
+                                $req       = isset( $reqs[ $cid ] ) ? $reqs[ $cid ] : null;
+                                $is_custom = $cert && ! empty( $cert['type'] ) && 'custom' === $cert['type'] && ! empty( $cert['file_url'] );
+                                ?>
+                                <tr>
+                                    <td><strong><?php echo esc_html( $c->post_title ); ?></strong></td>
+                                    <td><?php echo $cert ? '<code>' . esc_html( $cert['code'] ) . '</code>' : '—'; ?></td>
+                                    <td><?php echo $cert ? esc_html( $cert['issued_at'] ) : '—'; ?></td>
+                                    <td>
+                                        <?php if ( $cert ) : ?>
+                                            <span class="mlms-badge" style="margin:0;background:#ECFDF5;color:#065F46;"><?php echo $is_custom ? 'Custom Certificate' : 'Verified Digital'; ?></span>
+                                        <?php elseif ( $req && 'requested' === ( $req['status'] ?? '' ) ) : ?>
+                                            <span class="mlms-badge" style="margin:0;background:#FEF3C7;color:#92400E;">⏳ Pending Admin Approval</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ( $cert ) : ?>
+                                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                                <a class="mlms-btn-primary" href="<?php echo esc_url( add_query_arg( 'mlms_cert', (int) $cid, $portal_url ) ); ?>">View / Print</a>
+                                                <?php if ( $is_custom ) : ?>
+                                                    <a class="mlms-btn-outline" href="<?php echo esc_url( $cert['file_url'] ); ?>" download target="_blank" rel="noopener">Download</a>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php else : ?>
+                                            <a class="mlms-btn-outline" href="<?php echo esc_url( add_query_arg( array( 'mlms_course' => (int) $cid, 'mlms_learn' => '1' ), $portal_url ) ); ?>">Open Course</a>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
     }
@@ -1727,6 +2068,49 @@ class MC_LMS_Frontend {
         $wa_url     = 'https://wa.me/' . $wa_num . '?text=' . rawurlencode( (string) ( $s['whatsapp_message'] ?? '' ) );
         $phone_href = preg_replace( '/\s+/', '', (string) ( $s['phone_primary'] ?? '' ) );
         ?>
+        <?php
+        $course_media_html = '';
+        if ( $meta['intro_video'] ) {
+            $embed             = wp_oembed_get( $meta['intro_video'] );
+            $course_media_html = $embed ? $embed : '<video controls playsinline src="' . esc_url( $meta['intro_video'] ) . '"></video>';
+        }
+        ob_start();
+        if ( $logged_in ) :
+            if ( $is_enr ) : ?>
+                <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-primary mlms-btn-block">Continue Learning &rarr;</a>
+            <?php elseif ( (float) $meta['price'] > 0 && ! empty( $meta['pay_url'] ) ) : ?>
+                <a href="<?php echo esc_url( $meta['pay_url'] ); ?>" target="_blank" rel="noopener" class="mlms-btn-primary mlms-btn-block">Buy / Enroll Now (<?php echo esc_html( $price_lbl ); ?>) &rarr;</a>
+            <?php else : ?>
+                <form method="post">
+                    <?php wp_nonce_field( 'mlms_portal_action', 'mlms_nonce' ); ?>
+                    <input type="hidden" name="mlms_action" value="enroll" />
+                    <input type="hidden" name="course_id" value="<?php echo esc_attr( $course_id ); ?>" />
+                    <button type="submit" class="mlms-btn-primary mlms-btn-block">Enroll Free &amp; Start Learning &rarr;</button>
+                </form>
+            <?php endif;
+        else :
+            if ( (float) $meta['price'] > 0 && ! empty( $meta['pay_url'] ) ) : ?>
+                <a href="<?php echo esc_url( $meta['pay_url'] ); ?>" target="_blank" rel="noopener" class="mlms-btn-primary mlms-btn-block">Buy / Enroll Now (<?php echo esc_html( $price_lbl ); ?>) &rarr;</a>
+                <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-outline mlms-btn-block" style="margin-top:8px;">Preview Free Chapters / Login</a>
+            <?php else : ?>
+                <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-primary mlms-btn-block">Sign Up Free &amp; Start Learning &rarr;</a>
+            <?php endif;
+        endif;
+        $course_cta_html = ob_get_clean();
+        ?>
+
+        <?php if ( $course_media_html || has_post_thumbnail( $course_id ) ) : ?>
+            <div class="mlms-mobile-course-top">
+                <?php if ( $course_media_html ) : ?>
+                    <div class="mlms-mobile-video">
+                        <?php echo $course_media_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
+                <?php elseif ( has_post_thumbnail( $course_id ) ) : ?>
+                    <div class="mlms-mobile-thumb"><?php echo get_the_post_thumbnail( $course_id, 'large' ); ?></div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
         <div class="mlms-detail-hero">
             <div class="mlms-detail-hero-inner">
                 <div class="mlms-breadcrumb"><a href="<?php echo esc_url( $back_url ); ?>">eLearning Courses</a> / <span><?php echo esc_html( $course->post_title ); ?></span></div>
@@ -1750,12 +2134,26 @@ class MC_LMS_Frontend {
                     <span>· <?php echo esc_html( $meta['duration'] ); ?></span>
                     <span>· English</span>
                 </div>
+                <div class="mlms-hero-actions">
+                    <?php echo $course_cta_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <a href="#mlms-course-tabs" class="mlms-hero-btn-ghost" onclick="var t=document.querySelector('.mlms-dtab[data-dtab=&quot;curriculum&quot;]');if(t){t.click();}">View Curriculum &darr;</a>
+                </div>
             </div>
+        </div>
+
+        <div class="mlms-mobile-cta-box">
+            <div class="mlms-sidebar-price">
+                <strong><?php echo esc_html( $price_lbl ); ?></strong>
+                <?php if ( ! empty( $meta['old_price'] ) ) : ?>
+                    <del>£<?php echo esc_html( $meta['old_price'] ); ?></del>
+                <?php endif; ?>
+            </div>
+            <?php echo $course_cta_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
         <div class="mlms-detail-grid">
             <div class="mlms-detail-main">
-                <div class="mlms-detail-tabs">
+                <div id="mlms-course-tabs" class="mlms-detail-tabs">
                     <button type="button" class="mlms-dtab active" data-dtab="overview">Overview</button>
                     <button type="button" class="mlms-dtab" data-dtab="curriculum">Curriculum (<?php echo esc_html( count( $chapters ) ); ?>)</button>
                     <?php if ( ! empty( $meta['faqs'] ) ) : ?>
@@ -1878,12 +2276,9 @@ class MC_LMS_Frontend {
 
             <aside class="mlms-detail-sidebar">
                 <div class="mlms-sticky-card">
-                    <?php if ( $meta['intro_video'] ) : ?>
+                    <?php if ( $course_media_html ) : ?>
                         <div class="mlms-sidebar-video">
-                            <?php
-                            $embed = wp_oembed_get( $meta['intro_video'] );
-                            echo $embed ? $embed : '<video controls src="' . esc_url( $meta['intro_video'] ) . '"></video>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            ?>
+                            <?php echo $course_media_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
                     <?php elseif ( has_post_thumbnail( $course_id ) ) : ?>
                         <div class="mlms-sidebar-thumb"><?php echo get_the_post_thumbnail( $course_id, 'medium_large' ); ?></div>
@@ -1893,30 +2288,15 @@ class MC_LMS_Frontend {
                         <strong><?php echo esc_html( $price_lbl ); ?></strong>
                         <?php if ( ! empty( $meta['old_price'] ) ) : ?>
                             <del>£<?php echo esc_html( $meta['old_price'] ); ?></del>
+                            <?php if ( (float) $meta['old_price'] > (float) $meta['price'] ) : ?>
+                                <span class="mlms-save-pill"><?php echo ( (float) $meta['price'] <= 0 ) ? '100% FREE' : 'SAVE £' . esc_html( number_format( (float) $meta['old_price'] - (float) $meta['price'], 0 ) ); ?></span>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
 
-                    <?php if ( $logged_in ) : ?>
-                        <?php if ( $is_enr ) : ?>
-                            <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-primary mlms-btn-block">Continue Learning &rarr;</a>
-                        <?php elseif ( (float) $meta['price'] > 0 && ! empty( $meta['pay_url'] ) ) : ?>
-                            <a href="<?php echo esc_url( $meta['pay_url'] ); ?>" target="_blank" rel="noopener" class="mlms-btn-primary mlms-btn-block">Buy / Enroll Now (<?php echo esc_html( $price_lbl ); ?>) &rarr;</a>
-                        <?php else : ?>
-                            <form method="post">
-                                <?php wp_nonce_field( 'mlms_portal_action', 'mlms_nonce' ); ?>
-                                <input type="hidden" name="mlms_action" value="enroll" />
-                                <input type="hidden" name="course_id" value="<?php echo esc_attr( $course_id ); ?>" />
-                                <button type="submit" class="mlms-btn-primary mlms-btn-block">Enroll Free &amp; Start Learning &rarr;</button>
-                            </form>
-                        <?php endif; ?>
-                    <?php else : ?>
-                        <?php if ( (float) $meta['price'] > 0 && ! empty( $meta['pay_url'] ) ) : ?>
-                            <a href="<?php echo esc_url( $meta['pay_url'] ); ?>" target="_blank" rel="noopener" class="mlms-btn-primary mlms-btn-block">Buy / Enroll Now (<?php echo esc_html( $price_lbl ); ?>) &rarr;</a>
-                            <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-outline mlms-btn-block" style="margin-top:8px;">Preview Free Chapters / Login</a>
-                        <?php else : ?>
-                            <a href="<?php echo esc_url( $learn_url ); ?>" class="mlms-btn-primary mlms-btn-block">Sign Up Free &amp; Start Learning &rarr;</a>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                    <div class="mlms-sidebar-cta">
+                        <?php echo $course_cta_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
 
                     <ul class="mlms-includes-list">
                         <li>⏱ <?php echo esc_html( $meta['duration'] ); ?> of structured content</li>
@@ -2197,6 +2577,17 @@ class MC_LMS_Frontend {
         if ( $this->flash_success ) echo '<div class="mlms-alert-success">' . esc_html( $this->flash_success ) . '</div>';
         if ( ! empty( $_GET['mlms_cert'] ) && is_user_logged_in() ) {
             $this->render_certificate_view( (int) $_GET['mlms_cert'] );
+        } elseif ( is_user_logged_in() && ! empty( $_GET['mlms_tab'] ) && in_array( $_GET['mlms_tab'], array( 'certificates', 'profile', 'history', 'password' ), true ) ) {
+            $tab = sanitize_key( wp_unslash( $_GET['mlms_tab'] ) );
+            if ( 'certificates' === $tab ) {
+                $this->render_certificates_tab();
+            } elseif ( 'profile' === $tab ) {
+                $this->render_profile_tab();
+            } elseif ( 'history' === $tab ) {
+                $this->render_history_tab();
+            } else {
+                $this->render_password_tab();
+            }
         } elseif ( ! empty( $_GET['mlms_learn'] ) || ! empty( $_GET['mlms_ch'] ) ) {
             $this->render_course_player( $course_id );
         } else {
@@ -2224,7 +2615,34 @@ class MC_LMS_Frontend {
             return;
         }
 
-        $cert = $certs[ $course_id ];
+        $cert      = $certs[ $course_id ];
+        $is_custom = ! empty( $cert['type'] ) && 'custom' === $cert['type'] && ! empty( $cert['file_url'] );
+
+        if ( $is_custom ) :
+            $is_pdf = false !== strpos( strtolower( (string) ( $cert['file_mime'] ?? '' ) . $cert['file_url'] ), 'pdf' );
+            ?>
+            <div class="mlms-cert-actions mlms-no-print">
+                <a class="mlms-btn-outline" href="<?php echo esc_url( add_query_arg( array( 'mlms_course' => $course_id, 'mlms_learn' => '1' ), remove_query_arg( 'mlms_cert' ) ) ); ?>">← Back to Course</a>
+                <a class="mlms-btn-primary" href="<?php echo esc_url( $cert['file_url'] ); ?>" download target="_blank" rel="noopener">⬇ Download Certificate</a>
+                <?php if ( $is_pdf ) : ?>
+                    <button type="button" class="mlms-btn-outline" onclick="var f=document.getElementById('mlms-cert-pdf-frame');try{f.contentWindow.focus();f.contentWindow.print();}catch(e){window.open('<?php echo esc_url( $cert['file_url'] ); ?>','_blank');}">🖨️ Print Certificate</button>
+                <?php else : ?>
+                    <button type="button" class="mlms-btn-outline" onclick="window.print()">🖨️ Print Certificate</button>
+                <?php endif; ?>
+            </div>
+            <div class="mlms-detail-card" style="text-align:center;">
+                <p class="mlms-muted mlms-no-print" style="margin:0 0 12px;">Certificate ID: <strong><?php echo esc_html( $cert['code'] ); ?></strong> · Issued <?php echo esc_html( $cert['issued_at'] ); ?></p>
+                <div id="mlms-certificate-print">
+                    <?php if ( $is_pdf ) : ?>
+                        <iframe id="mlms-cert-pdf-frame" src="<?php echo esc_url( $cert['file_url'] ); ?>" style="width:100%;height:760px;border:1px solid #E2E8F0;border-radius:12px;" title="Student Certificate PDF"></iframe>
+                    <?php else : ?>
+                        <img src="<?php echo esc_url( $cert['file_url'] ); ?>" alt="<?php echo esc_attr( $course->post_title . ' Certificate' ); ?>" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,0.12);" />
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php
+            return;
+        endif;
         ?>
         <div class="mlms-cert-actions mlms-no-print">
             <a class="mlms-btn-outline" href="<?php echo esc_url( add_query_arg( array( 'mlms_course' => $course_id, 'mlms_learn' => '1' ), remove_query_arg( 'mlms_cert' ) ) ); ?>">← Back to Course</a>

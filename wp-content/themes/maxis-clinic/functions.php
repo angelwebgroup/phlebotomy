@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MC_VERSION', '2.4.9' );
+define( 'MC_VERSION', '2.4.22' );
 define( 'MC_DIR', get_template_directory() );
 define( 'MC_URI', get_template_directory_uri() );
 

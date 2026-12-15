@@ -31,6 +31,8 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 	</div>
 </section>
 
+<?php get_template_part( 'template-parts/value-strip' ); ?>
+
 <section class="mc-section mc-section-surface">
 	<div class="mc-container">
 		<!-- Check Your Eligibility Tool -->

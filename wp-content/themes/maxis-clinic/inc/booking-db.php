@@ -33,6 +33,63 @@ function mc_table_bookings() {
 }
 
 /**
+ * Save a lead captured by Maxis Agent (Ask AI) directly into Clinic Bookings -> Leads & Bookings.
+ */
+function mc_save_ai_assistant_lead( $name, $email, $phone, $notes = '', $source_context = 'maxis_agent_ai', $course_title = '' ) {
+	global $wpdb;
+	$table = mc_table_bookings();
+
+	$name         = sanitize_text_field( (string) $name );
+	$email        = sanitize_email( (string) $email );
+	$phone        = sanitize_text_field( (string) $phone );
+	$course_title = sanitize_text_field( (string) $course_title );
+	if ( '' === $email && '' === $phone ) {
+		return false;
+	}
+	if ( '' === $name ) {
+		$name = $email ? current( explode( '@', $email ) ) : 'Chat Visitor';
+	}
+	if ( '' === $course_title ) {
+		$course_title = 'AI Assistant Lead (Ask AI)';
+	}
+
+	$ref = 'AI-' . strtoupper( wp_generate_password( 6, false, false ) );
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+	$wpdb->insert(
+		$table,
+		array(
+			'booking_ref'       => $ref,
+			'course_id'         => 0,
+			'course_title'      => $course_title,
+			'course_price'      => 0.00,
+			'slot_id'           => 0,
+			'booking_date'      => current_time( 'Y-m-d' ),
+			'booking_time'      => 'Chat Inquiry',
+			'student_name'      => $name,
+			'student_email'     => $email,
+			'student_phone'     => $phone,
+			'background_type'   => 'AI Chat',
+			'notes'             => sanitize_textarea_field( (string) $notes ),
+			'payment_status'    => 'ai_inquiry',
+			'lead_status'       => 'new',
+			'source_page_title' => 'Maxis Agent (Ask AI)',
+			'source_context'    => sanitize_key( $source_context ),
+			'ip_address'        => $ip,
+			'created_at'        => current_time( 'mysql' ),
+			'updated_at'        => current_time( 'mysql' ),
+		),
+		array(
+			'%s', '%d', '%s', '%f', '%d', '%s', '%s',
+			'%s', '%s', '%s', '%s', '%s', '%s', '%s',
+			'%s', '%s', '%s', '%s', '%s',
+		)
+	);
+
+	return (int) $wpdb->insert_id;
+}
+
+/**
  * Create or upgrade custom booking tables safely using dbDelta.
  */
 function mc_install_booking_tables() {
