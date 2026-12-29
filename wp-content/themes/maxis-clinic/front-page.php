@@ -427,36 +427,75 @@ $sec_on = static function ( $key ) use ( $hc ) {
 			<?php endif; ?>
 		</div>
 
+		<?php
+		$hd_cfg     = function_exists( 'mc_get_home_dates_table_config' ) ? mc_get_home_dates_table_config() : array( 'use_custom' => '0' );
+		$use_custom = ( '1' === ( $hd_cfg['use_custom'] ?? '0' ) && ! empty( $hd_cfg['rows'] ) );
+		?>
+
 		<div class="mc-ppc-filters" role="group" aria-label="Filter upcoming dates by city">
-			<button type="button" class="mc-ppc-filter is-active" data-filter="london">London (West London W7)</button>
-			<span class="mc-london-soon-note">More Locations will be added soon</span>
+			<button type="button" class="mc-ppc-filter is-active" data-filter="london"><?php echo esc_html( ! empty( $hd_cfg['filter_label'] ) ? $hd_cfg['filter_label'] : 'London (West London W7)' ); ?></button>
+			<?php if ( ! empty( $hd_cfg['filter_note'] ) ) : ?>
+				<span class="mc-london-soon-note"><?php echo esc_html( $hd_cfg['filter_note'] ); ?></span>
+			<?php endif; ?>
 		</div>
 
 		<?php
-		$home_slots = mc_get_upcoming_bookable_slots( 8 );
-		$med_c      = $courses[0] ?? null;
-		$nonmed_c   = $courses[1] ?? null;
-		$med_id     = $med_c ? (int) $med_c['id'] : 0;
-		$nonmed_id  = $nonmed_c ? (int) $nonmed_c['id'] : $med_id;
-		$med_price  = $med_c ? '£' . number_format( (float) $med_c['price'], 0 ) : '£187';
-		$non_price  = $nonmed_c ? '£' . number_format( (float) $nonmed_c['price'], 0 ) : '£227';
-
 		$schedule_rows = array();
-		foreach ( array_slice( $home_slots, 0, 4 ) as $idx => $sl ) {
-			$is_nonmed       = ( 1 === $idx % 2 );
-			$schedule_rows[] = array(
-				'city_key'  => 'london',
-				'location'  => 'London — West London Clinic',
-				'pathway'   => $is_nonmed ? 'Non-Medical Beginners + Advance' : 'Medical Background Fast-Track',
-				'date'      => $sl['nice_date'],
-				'time'      => $sl['time_label'],
-				'orig'      => $is_nonmed ? '£299' : '£249',
-				'offer'     => $is_nonmed ? $non_price : $med_price,
-				'remaining' => (int) $sl['remaining'],
-				'course_id' => $is_nonmed ? $nonmed_id : $med_id,
-				'raw_date'  => $sl['date'],
-				'slot_id'   => (int) $sl['id'],
-			);
+		if ( $use_custom ) {
+			foreach ( $hd_cfg['rows'] as $cr ) {
+				$avail_txt = trim( (string) ( $cr['avail'] ?? '10 Seats Left' ) );
+				if ( is_numeric( $avail_txt ) ) {
+					$avail_txt .= ' Seats Left';
+				}
+				preg_match( '/\d+/', $avail_txt, $m_num );
+				$rem_num = isset( $m_num[0] ) ? (int) $m_num[0] : 10;
+
+				$schedule_rows[] = array(
+					'city_key'  => 'london',
+					'location'  => $cr['location'] ?? '',
+					'pathway'   => $cr['pathway'] ?? '',
+					'date'      => $cr['date'] ?? '',
+					'time'      => $cr['time'] ?? '',
+					'orig'      => $cr['orig'] ?? '',
+					'offer'     => $cr['offer'] ?? '',
+					'avail_txt' => $avail_txt,
+					'remaining' => $rem_num,
+					'course_id' => absint( $cr['course_id'] ?? 0 ),
+					'raw_date'  => '',
+					'slot_id'   => 0,
+					'btn_label' => ! empty( $cr['btn_label'] ) ? $cr['btn_label'] : ( $ud['btn_label'] ?: 'Book Now →' ),
+					'btn_url'   => $cr['btn_url'] ?? '',
+				);
+			}
+		} else {
+			$home_slots = mc_get_upcoming_bookable_slots( 8 );
+			$med_c      = $courses[0] ?? null;
+			$nonmed_c   = $courses[1] ?? null;
+			$med_id     = $med_c ? (int) $med_c['id'] : 0;
+			$nonmed_id  = $nonmed_c ? (int) $nonmed_c['id'] : $med_id;
+			$med_price  = $med_c ? '£' . number_format( (float) $med_c['price'], 0 ) : '£187';
+			$non_price  = $nonmed_c ? '£' . number_format( (float) $nonmed_c['price'], 0 ) : '£227';
+
+			foreach ( array_slice( $home_slots, 0, 4 ) as $idx => $sl ) {
+				$is_nonmed       = ( 1 === $idx % 2 );
+				$rem             = (int) $sl['remaining'];
+				$schedule_rows[] = array(
+					'city_key'  => 'london',
+					'location'  => 'London — West London Clinic',
+					'pathway'   => $is_nonmed ? 'Non-Medical Beginners + Advance' : 'Medical Background Fast-Track',
+					'date'      => $sl['nice_date'],
+					'time'      => $sl['time_label'],
+					'orig'      => $is_nonmed ? '£299' : '£249',
+					'offer'     => $is_nonmed ? $non_price : $med_price,
+					'avail_txt' => $rem . ' Seats Left',
+					'remaining' => $rem,
+					'course_id' => $is_nonmed ? $nonmed_id : $med_id,
+					'raw_date'  => $sl['date'],
+					'slot_id'   => (int) $sl['id'],
+					'btn_label' => $ud['btn_label'] ?: 'Book Now →',
+					'btn_url'   => '',
+				);
+			}
 		}
 		?>
 
@@ -492,19 +531,27 @@ $sec_on = static function ( $key ) use ( $hc ) {
 							</td>
 							<td data-label="Course Fee">
 								<div class="mc-td-val mc-td-val-price">
-									<span class="mc-price-strike"><?php echo esc_html( $row['orig'] ); ?></span>
+									<?php if ( ! empty( $row['orig'] ) ) : ?>
+										<span class="mc-price-strike"><?php echo esc_html( $row['orig'] ); ?></span>
+									<?php endif; ?>
 									<strong class="mc-price-offer"><?php echo esc_html( $row['offer'] ); ?></strong>
 								</div>
 							</td>
 							<td data-label="Availability">
 								<span class="mc-avail-pill <?php echo esc_attr( $pill_cls ); ?>">
-									<?php echo esc_html( $rem . ' Seats Left' ); ?>
+									<?php echo esc_html( $row['avail_txt'] ); ?>
 								</span>
 							</td>
 							<td data-label="Action">
-								<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-open-booking="1" data-course-id="<?php echo esc_attr( (string) $row['course_id'] ); ?>" data-date="<?php echo esc_attr( $row['raw_date'] ); ?>" data-slot-id="<?php echo esc_attr( (string) $row['slot_id'] ); ?>">
-									<?php echo esc_html( $ud['btn_label'] ?: 'Book Now →' ); ?>
-								</button>
+								<?php if ( ! empty( $row['btn_url'] ) ) : ?>
+									<a href="<?php echo esc_url( $row['btn_url'] ); ?>" class="mc-btn mc-btn-primary mc-btn-sm">
+										<?php echo esc_html( $row['btn_label'] ); ?>
+									</a>
+								<?php else : ?>
+									<button type="button" class="mc-btn mc-btn-primary mc-btn-sm" data-open-booking="1" data-course-id="<?php echo esc_attr( (string) $row['course_id'] ); ?>" data-date="<?php echo esc_attr( $row['raw_date'] ); ?>" data-slot-id="<?php echo esc_attr( (string) $row['slot_id'] ); ?>">
+										<?php echo esc_html( $row['btn_label'] ); ?>
+									</button>
+								<?php endif; ?>
 							</td>
 						</tr>
 					<?php endforeach; ?>

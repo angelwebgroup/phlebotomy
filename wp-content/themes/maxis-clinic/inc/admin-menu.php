@@ -87,6 +87,15 @@ function mc_register_admin_menus() {
 		'mc-settings',
 		'mc_render_admin_settings_page'
 	);
+
+	add_submenu_page(
+		'mc-settings',
+		__( 'Home Dates Table', 'maxis-clinic' ),
+		__( 'Home Dates Table', 'maxis-clinic' ),
+		'manage_options',
+		'mc-home-dates-table',
+		'mc_render_admin_home_dates_page'
+	);
 }
 add_action( 'admin_menu', 'mc_register_admin_menus' );
 
@@ -1174,5 +1183,246 @@ function mc_render_admin_settings_page() {
 			</p>
 		</form>
 	</div>
+	<?php
+}
+
+function mc_get_home_dates_table_config() {
+	$saved = get_option( 'mc_home_dates_table', array() );
+	if ( ! is_array( $saved ) ) {
+		$saved = array();
+	}
+	$defaults = array(
+		'use_custom'   => '0',
+		'filter_label' => 'London (West London W7)',
+		'filter_note'  => 'More Locations will be added soon',
+		'rows'         => array(
+			array(
+				'location'  => 'London — West London Clinic',
+				'pathway'   => 'Medical Background Fast-Track',
+				'date'      => 'Tue, 5 Jan 2027',
+				'time'      => '09:30 AM – 04:30 PM (Full Day Clinic)',
+				'orig'      => '£249',
+				'offer'     => '£187',
+				'avail'     => '10 Seats Left',
+				'btn_label' => 'Book Now →',
+				'btn_url'   => '',
+				'course_id' => 0,
+			),
+			array(
+				'location'  => 'London — West London Clinic',
+				'pathway'   => 'Non-Medical Beginners + Advance',
+				'date'      => 'Sat, 9 Jan 2027',
+				'time'      => '09:30 AM – 04:30 PM (Full Day Clinic)',
+				'orig'      => '£299',
+				'offer'     => '£227',
+				'avail'     => '10 Seats Left',
+				'btn_label' => 'Book Now →',
+				'btn_url'   => '',
+				'course_id' => 0,
+			),
+			array(
+				'location'  => 'London — West London Clinic',
+				'pathway'   => 'Medical Background Fast-Track',
+				'date'      => 'Sat, 9 Jan 2027',
+				'time'      => '01:30 PM – 05:30 PM (Afternoon Dry Lab Intake)',
+				'orig'      => '£249',
+				'offer'     => '£187',
+				'avail'     => '8 Seats Left',
+				'btn_label' => 'Book Now →',
+				'btn_url'   => '',
+				'course_id' => 0,
+			),
+			array(
+				'location'  => 'London — West London Clinic',
+				'pathway'   => 'Non-Medical Beginners + Advance',
+				'date'      => 'Sun, 17 Jan 2027',
+				'time'      => '09:30 AM – 04:30 PM (Full Day Clinic)',
+				'orig'      => '£299',
+				'offer'     => '£227',
+				'avail'     => '10 Seats Left',
+				'btn_label' => 'Book Now →',
+				'btn_url'   => '',
+				'course_id' => 0,
+			),
+		),
+	);
+
+	$merged = wp_parse_args( $saved, $defaults );
+	if ( empty( $merged['rows'] ) || ! is_array( $merged['rows'] ) ) {
+		$merged['rows'] = $defaults['rows'];
+	}
+	return $merged;
+}
+
+function mc_render_admin_home_dates_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	if ( isset( $_POST['mc_save_home_dates'] ) && check_admin_referer( 'mc_save_home_dates_nonce' ) ) {
+		$rows_in    = isset( $_POST['rows'] ) && is_array( $_POST['rows'] ) ? wp_unslash( $_POST['rows'] ) : array();
+		$clean_rows = array();
+		foreach ( $rows_in as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$loc  = sanitize_text_field( (string) ( $r['location'] ?? '' ) );
+			$date = sanitize_text_field( (string) ( $r['date'] ?? '' ) );
+			if ( '' === $loc && '' === $date ) {
+				continue;
+			}
+			$clean_rows[] = array(
+				'location'  => $loc,
+				'pathway'   => sanitize_text_field( (string) ( $r['pathway'] ?? '' ) ),
+				'date'      => $date,
+				'time'      => sanitize_text_field( (string) ( $r['time'] ?? '' ) ),
+				'orig'      => sanitize_text_field( (string) ( $r['orig'] ?? '' ) ),
+				'offer'     => sanitize_text_field( (string) ( $r['offer'] ?? '' ) ),
+				'avail'     => sanitize_text_field( (string) ( $r['avail'] ?? '' ) ),
+				'btn_label' => sanitize_text_field( (string) ( $r['btn_label'] ?? 'Book Now →' ) ) ?: 'Book Now →',
+				'btn_url'   => esc_url_raw( (string) ( $r['btn_url'] ?? '' ) ),
+				'course_id' => absint( $r['course_id'] ?? 0 ),
+			);
+		}
+
+		$data = array(
+			'use_custom'   => ! empty( $_POST['use_custom'] ) ? '1' : '0',
+			'filter_label' => sanitize_text_field( (string) wp_unslash( $_POST['filter_label'] ?? 'London (West London W7)' ) ),
+			'filter_note'  => sanitize_text_field( (string) wp_unslash( $_POST['filter_note'] ?? 'More Locations will be added soon' ) ),
+			'rows'         => $clean_rows,
+		);
+		update_option( 'mc_home_dates_table', $data );
+		echo '<div class="notice notice-success is-dismissible"><p>Home Dates &amp; Venues table saved! Changes are live on the homepage.</p></div>';
+	}
+
+	$cfg     = mc_get_home_dates_table_config();
+	$courses = function_exists( 'mc_get_courses_list' ) ? mc_get_courses_list() : array();
+	?>
+	<div class="wrap">
+		<h1>Home Page — Upcoming Dates &amp; Venues Table</h1>
+		<p class="description">Edit the homepage <strong>Upcoming Phlebotomy Training Dates &amp; Venues</strong> table directly from here — no calendar setup required.</p>
+
+		<form method="post">
+			<?php wp_nonce_field( 'mc_save_home_dates_nonce' ); ?>
+			<input type="hidden" name="mc_save_home_dates" value="1" />
+
+			<table class="form-table" style="max-width:900px;background:#fff;padding:12px 18px;border:1px solid #dcdcde;border-radius:6px;margin-top:14px;">
+				<tr>
+					<th>Enable Direct Table Editor</th>
+					<td>
+						<label>
+							<input type="checkbox" name="use_custom" value="1" <?php checked( '1', $cfg['use_custom'] ); ?> />
+							<strong>Show these custom rows on the Home Page</strong> (uncheck to auto-load from Booking Calendar slots)
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="mc_hd_filter_label">Active City Pill Text</label></th>
+					<td><input type="text" id="mc_hd_filter_label" name="filter_label" value="<?php echo esc_attr( $cfg['filter_label'] ); ?>" class="regular-text" /></td>
+				</tr>
+				<tr>
+					<th><label for="mc_hd_filter_note">Right Side Note Pill</label></th>
+					<td><input type="text" id="mc_hd_filter_note" name="filter_note" value="<?php echo esc_attr( $cfg['filter_note'] ); ?>" class="regular-text" /></td>
+				</tr>
+			</table>
+
+			<h2 style="margin-top:24px;">Table Rows</h2>
+			<div id="mc-hd-rows-wrap">
+				<?php foreach ( $cfg['rows'] as $i => $row ) : ?>
+					<div class="mc-hd-row-card" style="background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:14px 16px;margin-bottom:12px;max-width:1100px;">
+						<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+							<strong>Row #<?php echo esc_html( (string) ( $i + 1 ) ); ?></strong>
+							<button type="button" class="button button-link-delete mc-hd-remove-row">Remove Row</button>
+						</div>
+						<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Location / Venue</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][location]" value="<?php echo esc_attr( $row['location'] ); ?>" class="widefat" placeholder="London — West London Clinic" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Course / Pathway Subtitle</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][pathway]" value="<?php echo esc_attr( $row['pathway'] ); ?>" class="widefat" placeholder="Medical Background Fast-Track" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Course Date</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][date]" value="<?php echo esc_attr( $row['date'] ); ?>" class="widefat" placeholder="Tue, 5 Jan 2027" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Time / Session Note</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][time]" value="<?php echo esc_attr( $row['time'] ); ?>" class="widefat" placeholder="09:30 AM – 04:30 PM (Full Day Clinic)" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Original Price (Strike)</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][orig]" value="<?php echo esc_attr( $row['orig'] ?? '' ); ?>" class="widefat" placeholder="£249" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Offer Fee</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][offer]" value="<?php echo esc_attr( $row['offer'] ?? '' ); ?>" class="widefat" placeholder="£187" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Availability Text</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][avail]" value="<?php echo esc_attr( $row['avail'] ?? '10 Seats Left' ); ?>" class="widefat" placeholder="10 Seats Left" />
+							</label>
+							<label>
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Button Text</span>
+								<input type="text" name="rows[<?php echo (int) $i; ?>][btn_label]" value="<?php echo esc_attr( $row['btn_label'] ?? 'Book Now →' ); ?>" class="widefat" placeholder="Book Now →" />
+							</label>
+							<label style="grid-column:span 2;">
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Book Popup Course (optional)</span>
+								<select name="rows[<?php echo (int) $i; ?>][course_id]" class="widefat">
+									<option value="0">— Default Booking Popup —</option>
+									<?php foreach ( $courses as $c ) : ?>
+										<option value="<?php echo esc_attr( (string) $c['id'] ); ?>" <?php selected( (int) ( $row['course_id'] ?? 0 ), (int) $c['id'] ); ?>>
+											<?php echo esc_html( $c['short_title'] ?: $c['title'] ); ?>
+										</option>
+									<?php endforeach; ?>
+								</select>
+							</label>
+							<label style="grid-column:span 2;">
+								<span style="display:block;font-size:12px;font-weight:600;margin-bottom:3px;">Or Custom Button Link (optional — overrides popup)</span>
+								<input type="url" name="rows[<?php echo (int) $i; ?>][btn_url]" value="<?php echo esc_attr( $row['btn_url'] ?? '' ); ?>" class="widefat" placeholder="https://..." />
+							</label>
+						</div>
+					</div>
+				<?php endforeach; ?>
+			</div>
+
+			<p>
+				<button type="button" id="mc-hd-add-row" class="button button-secondary">+ Add New Row</button>
+			</p>
+			<?php submit_button( 'Save Home Dates Table' ); ?>
+		</form>
+	</div>
+	<script>
+	jQuery(function($){
+		var idx = $('#mc-hd-rows-wrap .mc-hd-row-card').length;
+		$('#mc-hd-add-row').on('click', function(){
+			var $first = $('#mc-hd-rows-wrap .mc-hd-row-card').first().clone();
+			$first.find('strong').first().text('Row #' + (idx + 1));
+			$first.find('input, select').each(function(){
+				var name = $(this).attr('name');
+				if (name) {
+					$(this).attr('name', name.replace(/rows\[\d+\]/, 'rows[' + idx + ']'));
+				}
+				if ($(this).is('select')) {
+					$(this).val('0');
+				} else if (name && name.indexOf('[btn_label]') !== -1) {
+					$(this).val('Book Now →');
+				} else {
+					$(this).val('');
+				}
+			});
+			$('#mc-hd-rows-wrap').append($first);
+			idx++;
+		});
+		$(document).on('click', '.mc-hd-remove-row', function(){
+			if ($('#mc-hd-rows-wrap .mc-hd-row-card').length > 1) {
+				$(this).closest('.mc-hd-row-card').remove();
+			} else {
+				$(this).closest('.mc-hd-row-card').find('input').val('');
+			}
+		});
+	});
+	</script>
 	<?php
 }
