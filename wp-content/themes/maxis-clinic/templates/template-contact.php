@@ -57,6 +57,8 @@ $faqs = array(
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <!-- Main 2-Column Simple Contact Form + Support Cards -->
 <section class="mc-section mc-section-surface" style="padding:48px 0 60px;">
 	<div class="mc-container mc-contact-grid">

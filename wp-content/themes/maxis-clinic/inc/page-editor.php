@@ -35,6 +35,35 @@ function mc_pf( $key, $default = '', $post_id = 0 ) {
 }
 
 /**
+ * Render WordPress Classic / Block Editor content on custom inner page templates.
+ * Outputs nothing when the page editor is empty so existing templates stay unchanged.
+ *
+ * @param bool $wrap_section Whether to wrap in a full-width .mc-section container.
+ */
+function mc_render_classic_editor_content( $wrap_section = true ) {
+    $post_id = get_queried_object_id();
+    if ( ! $post_id ) {
+        $post_id = get_the_ID();
+    }
+    if ( ! $post_id ) {
+        return;
+    }
+    $raw = (string) get_post_field( 'post_content', $post_id );
+    if ( '' === trim( $raw ) ) {
+        return;
+    }
+    $html = apply_filters( 'the_content', $raw );
+    if ( '' === trim( $html ) ) {
+        return;
+    }
+    if ( $wrap_section ) {
+        echo '<section class="mc-section" style="padding:34px 0 10px;"><div class="mc-container"><div class="mc-classic-content">' . $html . '</div></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    } else {
+        echo '<div class="mc-classic-content">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    }
+}
+
+/**
  * Helper: Get global site branding / header / footer overrides.
  *
  * @return array
@@ -142,7 +171,8 @@ function mc_pe_render_meta_box( $post ) {
     $show_image   = in_array( $tpl, $image_tpls, true );
     ?>
     <p class="description" style="margin-bottom:12px;">
-        Change any text<?php echo $show_image ? ', image,' : ''; ?> or button below and click <strong>Update</strong>. Leave any field blank to keep the default theme text.
+        <strong>Main Page Body:</strong> Use the <strong>WordPress Classic Editor</strong> above to add or edit paragraphs, headings, lists, and images on this page.<br>
+        <strong>Top Hero Banner:</strong> Use the optional fields below only to override the top Heading, short Subtitle, Image, or CTA button (leave blank to keep default text).
     </p>
     <table class="form-table">
         <tr>

@@ -5561,3 +5561,36 @@ body.mc-drawer-open {
     justify-content: center;
   }
 }
+
+/* WordPress Classic Editor Content on Inner Page Templates */
+.mc-classic-content {
+  color: #334155;
+  font-size: 15.5px;
+  line-height: 1.72;
+  margin: 14px 0 20px;
+}
+.mc-classic-content > *:first-child { margin-top: 0; }
+.mc-classic-content > *:last-child { margin-bottom: 0; }
+.mc-classic-content h2,
+.mc-classic-content h3,
+.mc-classic-content h4 {
+  color: #064E40;
+  margin: 22px 0 10px;
+}
+.mc-classic-content p { margin: 0 0 14px; }
+.mc-classic-content ul,
+.mc-classic-content ol {
+  margin: 0 0 16px 22px;
+  padding: 0;
+}
+.mc-classic-content li { margin-bottom: 6px; }
+.mc-classic-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.mc-classic-content a {
+  color: #0C8870;
+  font-weight: 600;
+  text-decoration: underline;
+}

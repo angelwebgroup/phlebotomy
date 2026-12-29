@@ -32,6 +32,8 @@ $book_url    = mc_get_page_url( 'book-your-clinic-slot' );
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <?php if ( ! empty( $videos['testimonials'] ) ) : ?>
 <section class="mc-section mc-section-dark">
 	<div class="mc-container">

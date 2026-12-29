@@ -21,6 +21,7 @@ $trainers = mc_get_clinic_trainers();
 			<p style="color:#334155;font-size:16px;">
 				<?php echo esc_html( mc_pf( 'subtitle', 'Maxis Healthcare is passionate about hands-on clinical training. Established since 2005 in London, we specialise in core-competency Phlebotomy skill training for medical practitioners, healthcare workers, and complete beginners entering the medical arena.' ) ); ?>
 			</p>
+			<?php mc_render_classic_editor_content( false ); ?>
 			<?php
 			$about_img = mc_pf( 'image_url', '' );
 			if ( $about_img ) :

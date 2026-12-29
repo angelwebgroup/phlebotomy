@@ -38,6 +38,8 @@ $courses  = mc_get_courses_list();
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <!-- 1. What is Phlebotomy? -->
 <section class="mc-section">
 	<div class="mc-container">

@@ -32,6 +32,8 @@ $guar_cert_img = mc_pf( 'image_url', file_exists( MC_DIR . '/assets/images/guara
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section mc-section-surface">
 	<div class="mc-container">
 		<div class="mc-guarantee-box" style="background:#FFFFFF;">

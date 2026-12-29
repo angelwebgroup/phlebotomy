@@ -34,6 +34,8 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section mc-section-surface">
 	<div class="mc-container">
 		<div class="mc-part-grid">

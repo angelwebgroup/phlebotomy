@@ -35,6 +35,8 @@ $book_url = mc_get_page_url( 'book-your-clinic-slot' );
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section mc-section-surface">
 	<div class="mc-container">
 		<?php if ( $blog_query->have_posts() ) : ?>

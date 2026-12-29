@@ -24,6 +24,8 @@ $links = mc_get_paypal_links( true );
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section">
 	<div class="mc-container">
 		<div class="mc-paypal-card-grid">

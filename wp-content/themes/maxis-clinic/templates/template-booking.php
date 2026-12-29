@@ -39,6 +39,8 @@ $sfh      = file_exists( MC_DIR . '/assets/images/skills-for-health-badge.png' )
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section mc-section-surface" id="book-now" style="padding:48px 0 68px;">
 	<div class="mc-container mc-booking-section-grid">
 		<!-- Left Column: Live Upcoming Dates + Clinic Info & Guarantee -->

@@ -27,6 +27,8 @@ $s      = mc_get_settings();
 	</div>
 </section>
 
+<?php mc_render_classic_editor_content(); ?>
+
 <section class="mc-section mc-section-surface">
 	<div class="mc-container">
 		<?php if ( ! empty( $images ) ) : ?>
